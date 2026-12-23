@@ -95,9 +95,6 @@ export function previousRangeOf(range: DayRange): DayRange {
   };
 }
 
-/* A range no day is in, for a function that has no range before to count. */
-const NO_DAYS: DayRange = { fromDay: "", toDay: "" };
-
 /* Days are written so that the order of the text is the order of the days. */
 function inRange(day: Day, range: DayRange): boolean {
   return day >= range.fromDay && day <= range.toDay;
@@ -311,83 +308,15 @@ function readCarts(
   }
 }
 
-/** Revenue of a range in whole cents: its orders' totals less their refunds. */
-export function revenueOf(orders: OrderFact[], range: DayRange): number {
-  let cents = 0;
-
-  for (const order of orders) {
-    if (inRange(order.day, range)) {
-      cents += netRevenueOf(order);
-    }
-  }
-
-  return cents;
-}
-
-/** How many orders were paid in a range. */
-export function orderCountOf(orders: OrderFact[], range: DayRange): number {
-  let count = 0;
-
-  for (const order of orders) {
-    if (inRange(order.day, range)) {
-      count += 1;
-    }
-  }
-
-  return count;
-}
-
 /** Revenue over orders, rounded to a cent. Null with no order. */
 export function averageOrderValueOf(revenueCents: number, orders: number): number | null {
   return orders > 0 ? Math.round(revenueCents / orders) : null;
 }
 
-/** The units on the lines of a range's orders. */
-export function unitsSoldOf(lines: LineFact[], range: DayRange): number {
-  let units = 0;
-
-  for (const line of lines) {
-    if (inRange(line.day, range)) {
-      units += line.quantity;
-    }
-  }
-
-  return units;
-}
-
-/**
- * Of the carts started in a range, the share that became an order, from 0
- * to 1. Null when no cart was started.
+/*
+ * The days of a range added up by month, the oldest first. A month the
+ * range holds part of counts that part alone.
  */
-export function conversionOf(carts: CartFact[], range: DayRange): number | null {
-  const totals = noTotals();
-
-  readCarts(carts, range, NO_DAYS, totals, noTotals());
-
-  return shareOf(totals.cartsOrdered, totals.carts);
-}
-
-/**
- * Of the customers with an order in a range, the share who are returning,
- * from 0 to 1. A customer is returning when an order of theirs in the range
- * was not their first: the rows hold an earlier order of theirs before the
- * range, or two in it. Pass the orders from before the range too. Null when
- * no customer ordered in the range.
- */
-export function returningShareOf(orders: OrderFact[], range: DayRange): number | null {
-  const totals = noTotals();
-
-  readOrders(orders, range, NO_DAYS, totals, noTotals());
-
-  return shareOf(totals.returningCustomers, totals.customers);
-}
-
-/** Revenue and orders of each day of a range, the oldest first. A day with no order has zeros. */
-export function revenueByDayOf(orders: OrderFact[], range: DayRange): DayTotal[] {
-  return readOrders(orders, range, NO_DAYS, noTotals(), noTotals());
-}
-
-/* The days of a range added up by month, the oldest first. */
 function monthsOf(days: DayTotal[]): MonthTotal[] {
   const months: MonthTotal[] = [];
   let current: MonthTotal | null = null;
@@ -406,14 +335,6 @@ function monthsOf(days: DayTotal[]): MonthTotal[] {
   }
 
   return months;
-}
-
-/**
- * Revenue and orders of each month a range touches, the oldest first. A
- * month the range holds part of counts that part alone.
- */
-export function revenueByMonthOf(orders: OrderFact[], range: DayRange): MonthTotal[] {
-  return monthsOf(revenueByDayOf(orders, range));
 }
 
 /*
@@ -436,27 +357,13 @@ function sortProducts(products: Iterable<ProductTotal>, by: TopBy): ProductTotal
   return sorted;
 }
 
-/**
- * The products sold in a range, the highest revenue or the most units
- * first. A product's revenue is the amounts of its lines: shipping, tax and
- * refunds are not in it. With a limit, at most that many.
- */
-export function topProductsOf(
-  lines: LineFact[],
-  range: DayRange,
-  by: TopBy,
-  limit?: number,
-): ProductTotal[] {
-  const read = readLines(lines, range, NO_DAYS, noTotals(), noTotals());
-  const sorted = sortProducts(read.products.values(), by);
-
-  return limit === undefined ? sorted : sorted.slice(0, limit);
-}
-
 /*
- * Sell-through of every variant with a stock row or a sale, the highest
- * rate first, then the most units sold. A variant that sold with no stock
- * row has nothing on hand and no SKU.
+ * How much of each variant's stock sold in the range: units sold in the
+ * range over units sold plus units on hand now, from 0 to 1. Every variant
+ * with a stock row or a sale has a row, the highest rate first, then the
+ * most units sold. The rate is null for a variant with no sale and nothing
+ * on hand. A variant that sold with no stock row has nothing on hand and
+ * no SKU.
  */
 function sellThroughFrom(variants: Map<string, VariantSold>, stock: StockFact[]): SellThrough[] {
   const rows: SellThrough[] = [];
@@ -504,21 +411,6 @@ function sellThroughFrom(variants: Map<string, VariantSold>, stock: StockFact[])
   });
 
   return rows;
-}
-
-/**
- * How much of each variant's stock sold in a range: units sold in the range
- * over units sold plus units on hand now, from 0 to 1. The highest rate is
- * first. The rate is null for a variant with no sale and nothing on hand.
- */
-export function sellThroughOf(
-  lines: LineFact[],
-  stock: StockFact[],
-  range: DayRange,
-): SellThrough[] {
-  const read = readLines(lines, range, NO_DAYS, noTotals(), noTotals());
-
-  return sellThroughFrom(read.variants, stock);
 }
 
 /** The variants at or below their low stock level, the fewest available first. */

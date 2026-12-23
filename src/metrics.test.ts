@@ -1,30 +1,24 @@
 import { test, equal } from "@elements/app";
-import { CARTS, FACTS, LINES, ORDERS, PREVIOUS, RANGE, STOCK } from "./fixtures";
+import { FACTS, ORDERS, PREVIOUS, RANGE, STOCK } from "./fixtures";
 import { changeTone, pointChange, relativeChange } from "./format";
 import {
   addDays,
   addMonths,
   averageOrderValueOf,
-  conversionOf,
   daysIn,
   isDay,
   lowStockOf,
   monthOf,
   netRevenueOf,
-  orderCountOf,
   previousRangeOf,
   rangeOf,
-  returningShareOf,
-  revenueByDayOf,
-  revenueByMonthOf,
-  revenueOf,
-  sellThroughOf,
   statOf,
   summaryOf,
-  topProductsOf,
-  unitsSoldOf,
 } from "./metrics";
-import { MetricsRange, TopBy } from "./models";
+import { MetricsRange, StoreFacts } from "./models";
+
+/* Facts with no row, for a test that passes one list alone. */
+const NONE: StoreFacts = { orders: [], lines: [], carts: [], stock: [] };
 
 test("calendar", () => {
   test("days and months are added across the end of a month and of a year", () => {
@@ -78,14 +72,18 @@ test("revenue and orders", () => {
   });
 
   test("revenue counts the orders paid in the range alone", () => {
-    equal(revenueOf(ORDERS, RANGE), 13500);
-    equal(revenueOf(ORDERS, PREVIOUS), 12000);
-    equal(revenueOf([], RANGE), 0);
+    const summary = summaryOf(FACTS, RANGE);
+
+    equal(summary.totals.revenueCents, 13500);
+    equal(summary.previousTotals.revenueCents, 12000);
+    equal(summaryOf(NONE, RANGE).totals.revenueCents, 0);
   });
 
   test("an order that was paid back in full is still an order", () => {
-    equal(orderCountOf(ORDERS, RANGE), 4);
-    equal(orderCountOf(ORDERS, PREVIOUS), 2);
+    const summary = summaryOf(FACTS, RANGE);
+
+    equal(summary.totals.orders, 4);
+    equal(summary.previousTotals.orders, 2);
   });
 
   test("the average order value is revenue over orders, and null with no order", () => {
@@ -95,7 +93,7 @@ test("revenue and orders", () => {
   });
 
   test("revenue by day has every day of the range, the oldest first", () => {
-    const days = revenueByDayOf(ORDERS, RANGE);
+    const days = summaryOf(FACTS, RANGE).days;
 
     equal(days.length, 10);
     equal(days[0], { day: "2026-06-11", cents: 4000, orders: 2 });
@@ -105,14 +103,15 @@ test("revenue and orders", () => {
   });
 
   test("the rows can come in any order", () => {
-    const backwards = [...ORDERS].reverse();
+    const backwards = summaryOf({ ...FACTS, orders: [...ORDERS].reverse() }, RANGE);
+    const forwards = summaryOf(FACTS, RANGE);
 
-    equal(revenueByDayOf(backwards, RANGE), revenueByDayOf(ORDERS, RANGE));
-    equal(returningShareOf(backwards, RANGE), returningShareOf(ORDERS, RANGE));
+    equal(backwards.days, forwards.days);
+    equal(backwards.stats.returningShare, forwards.stats.returningShare);
   });
 
   test("revenue by month counts the part of a month the range holds", () => {
-    const months = revenueByMonthOf(ORDERS, { fromDay: "2026-05-20", toDay: "2026-06-20" });
+    const months = summaryOf(FACTS, { fromDay: "2026-05-20", toDay: "2026-06-20" }).months;
 
     equal(months, [
       { month: "2026-05", fromDay: "2026-05-20", toDay: "2026-05-31", cents: 5000, orders: 1 },
@@ -121,7 +120,7 @@ test("revenue and orders", () => {
   });
 
   test("a month with no order is still a month of the range", () => {
-    const months = revenueByMonthOf([], rangeOf(MetricsRange.Months12, "2026-12-23"));
+    const months = summaryOf(NONE, rangeOf(MetricsRange.Months12, "2026-12-23")).months;
 
     equal(months.length, 12);
     equal(months[0].month, "2026-01");
@@ -131,37 +130,44 @@ test("revenue and orders", () => {
 
 test("units, carts and customers", () => {
   test("units sold adds the quantities of the range's lines", () => {
-    equal(unitsSoldOf(LINES, RANGE), 11);
-    equal(unitsSoldOf(LINES, PREVIOUS), 3);
+    const summary = summaryOf(FACTS, RANGE);
+
+    equal(summary.totals.units, 11);
+    equal(summary.previousTotals.units, 3);
   });
 
   test("conversion is the carts that became an order over the carts started", () => {
-    equal(conversionOf(CARTS, RANGE), 0.5);
-    equal(conversionOf(CARTS, PREVIOUS), 0.25);
-    equal(conversionOf([], RANGE), null);
-    equal(conversionOf([{ day: "2026-06-11", carts: 0, ordered: 0 }], RANGE), null);
+    const summary = summaryOf(FACTS, RANGE);
+    const empty = summaryOf({ ...NONE, carts: [{ day: "2026-06-11", carts: 0, ordered: 0 }] }, RANGE);
+
+    equal(summary.stats.conversion.value, 0.5);
+    equal(summary.stats.conversion.previous, 0.25);
+    equal(summaryOf(NONE, RANGE).stats.conversion.value, null);
+    equal(empty.stats.conversion.value, null);
   });
 
   test("a customer is returning with an order before the range or two in it", () => {
+    const summary = summaryOf(FACTS, RANGE);
+
     // Ann ordered in May and Dan twice in the range. Cat is new.
-    equal(returningShareOf(ORDERS, RANGE), 2 / 3);
+    equal(summary.stats.returningShare.value, 2 / 3);
 
     // Ann ordered in May. Bob is new.
-    equal(returningShareOf(ORDERS, PREVIOUS), 0.5);
-    equal(returningShareOf([], RANGE), null);
+    equal(summary.stats.returningShare.previous, 0.5);
+    equal(summaryOf(NONE, RANGE).stats.returningShare.value, null);
   });
 
   test("with no order before the range in the rows, a first order in it is new", () => {
     const inRange = ORDERS.filter((each) => each.day >= RANGE.fromDay);
 
     // Dan alone ordered twice.
-    equal(returningShareOf(inRange, RANGE), 1 / 3);
+    equal(summaryOf({ ...FACTS, orders: inRange }, RANGE).stats.returningShare.value, 1 / 3);
   });
 });
 
 test("products and stock", () => {
   test("top products by revenue add the amounts of their lines", () => {
-    equal(topProductsOf(LINES, RANGE, TopBy.Revenue), [
+    equal(summaryOf(FACTS, RANGE).topByRevenue, [
       { productId: "p1", productTitle: "Dutch Oven", units: 3, cents: 9000 },
       { productId: "p2", productTitle: "Linen Apron", units: 3, cents: 3000 },
       { productId: "p3", productTitle: "Oak Spoon", units: 5, cents: 2500 },
@@ -169,18 +175,17 @@ test("products and stock", () => {
   });
 
   test("top products by units break a tie by revenue", () => {
-    const top = topProductsOf(LINES, RANGE, TopBy.Units);
+    const top = summaryOf(FACTS, RANGE).topByUnits;
 
     equal(top.map((each) => each.productId), ["p3", "p1", "p2"]);
   });
 
-  test("a limit keeps the first products", () => {
-    equal(topProductsOf(LINES, RANGE, TopBy.Revenue, 1).map((each) => each.productId), ["p1"]);
-    equal(topProductsOf(LINES, { fromDay: "2025-01-01", toDay: "2025-01-31" }, TopBy.Revenue, 5), []);
+  test("a range with no line has no top product", () => {
+    equal(summaryOf(FACTS, { fromDay: "2025-01-01", toDay: "2025-01-31" }).topByRevenue, []);
   });
 
   test("sell-through is units sold over units sold plus units on hand", () => {
-    const rows = sellThroughOf(LINES, STOCK, RANGE);
+    const rows = summaryOf(FACTS, RANGE).sellThrough;
 
     equal(rows.map((each) => each.variantId), ["v4", "v2", "v3", "v1", "v5", "v6"]);
 
@@ -274,21 +279,8 @@ test("summary", () => {
     equal(summary.stats.returningShare.previous, 0.5);
   });
 
-  test("the summary agrees with each function alone", () => {
-    const summary = summaryOf(FACTS, RANGE);
-
-    equal(summary.totals.revenueCents, revenueOf(ORDERS, RANGE));
-    equal(summary.previousTotals.revenueCents, revenueOf(ORDERS, PREVIOUS));
-    equal(summary.days, revenueByDayOf(ORDERS, RANGE));
-    equal(summary.months, revenueByMonthOf(ORDERS, RANGE));
-    equal(summary.topByRevenue, topProductsOf(LINES, RANGE, TopBy.Revenue));
-    equal(summary.topByUnits, topProductsOf(LINES, RANGE, TopBy.Units));
-    equal(summary.sellThrough, sellThroughOf(LINES, STOCK, RANGE));
-    equal(summary.lowStock, lowStockOf(STOCK));
-  });
-
   test("a store with no rows has zeros and no rates", () => {
-    const summary = summaryOf({ orders: [], lines: [], carts: [], stock: [] }, RANGE);
+    const summary = summaryOf(NONE, RANGE);
 
     equal(summary.stats.revenue, { value: 0, previous: 0, change: 0 });
     equal(summary.stats.averageOrderValue, { value: null, previous: null, change: null });

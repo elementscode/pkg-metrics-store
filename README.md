@@ -81,8 +81,8 @@ route.
 | `carts` | `(fromDay: string, toDay: string) => CartFact[] \| Promise<CartFact[]>` | One row a day: `{ day, carts, ordered }`. |
 | `stock` | `() => StockFact[] \| Promise<StockFact[]>` | Every variant now: `{ variantId, productId?, productTitle, variantTitle, sku, onHand, available, lowStockAt }`. With `productId` and the `productPath` option, the variant's row in the sell-through and low stock tables links to the product. |
 
-The page calls each hook once. It asks for the orders from `FIRST_DAY`
-(`"1970-01-01"`) to the last day of the range, because a returning customer is
+The page calls each hook once. It asks for the orders from
+`"1970-01-01"` to the last day of the range, because a returning customer is
 known by an earlier order. It asks for the lines and the carts from the first
 day of the range before to the last day of the range. The rows can come in any
 order, and each list is read once.
@@ -93,36 +93,26 @@ order, and each list is read once.
 
 ## Functions
 
-Server functions, which call the hooks:
-
 | Function | Returns |
 |---|---|
-| `storeSummary(range?: MetricsRange, end?: Day)` | `StoreSummary`: every number below for a range that ends on a day. 30 days ending today when left out. |
-| `storeFacts(range: DayRange)` | `StoreFacts`: the rows of the four hooks for a range and the range before. |
+| `configure(opts?, hooks?)` | Sets the options and the hooks. |
+| `authorize(action: MetricsStoreAction)` | Throws a `ForbiddenError` unless the `authorize` hook returns `true`. |
+| `storeSummary(range?: MetricsRange, end?: Day)` | `StoreSummary` for a range that ends on a day, 30 days ending today when left out. It calls each hook once. |
 | `today()` | Today as a UTC day. |
 
-Pure functions, which take rows:
+A `StoreSummary` holds each number of the definitions above for the range and
+for the days before it:
 
-| Function | Returns |
+| Field | Value |
 |---|---|
-| `rangeOf(range: MetricsRange, end: Day)` | `DayRange`: the first and last day of a range. |
-| `previousRangeOf(range: DayRange)` | `DayRange`: the days just before, as many as the range has. |
-| `netRevenueOf(order)` | An order's total less its refunds, in cents. |
-| `revenueOf(orders, range)` | Revenue of a range, in cents. |
-| `orderCountOf(orders, range)` | The orders of a range. |
-| `averageOrderValueOf(revenueCents, orders)` | Revenue over orders in cents, or null with no order. |
-| `unitsSoldOf(lines, range)` | The units on the lines of a range. |
-| `conversionOf(carts, range)` | Carts ordered over carts started, 0 to 1, or null with no cart. |
-| `returningShareOf(orders, range)` | Returning customers over customers, 0 to 1, or null with no customer. Pass the orders before the range too. |
-| `revenueByDayOf(orders, range)` | `DayTotal[]`: `{ day, cents, orders }` for every day of the range. |
-| `revenueByMonthOf(orders, range)` | `MonthTotal[]`: `{ month, fromDay, toDay, cents, orders }` for every month the range touches. |
-| `topProductsOf(lines, range, by: TopBy, limit?)` | `ProductTotal[]`: `{ productId, productTitle, units, cents }`, the highest first. |
-| `sellThroughOf(lines, stock, range)` | `SellThrough[]`: `{ variantId, productId, productTitle, variantTitle, sku, unitsSold, onHand, rate }`, the highest rate first. |
-| `lowStockOf(stock)` | `StockFact[]`: the low variants, the fewest available first. |
-| `statOf(value, previous)` | `Stat`: `{ value, previous, change }`. |
-| `statsOf(totals, previousTotals)` | `StoreStats`: the six headline numbers as `Stat`s. |
-| `summaryOf(facts: StoreFacts, range: DayRange)` | `StoreSummary`: all of the above for a range and the range before, with each list read once. |
-| `addDays`, `addMonths`, `dayOf`, `monthOf`, `daysIn`, `isDay` | Calendar arithmetic on `"2026-12"` and `"2026-12-22"`. |
+| `range`, `previous` | `DayRange`: the first and last day of the range, and of the days before it. |
+| `totals`, `previousTotals` | `RangeTotals`: `{ revenueCents, orders, units, carts, cartsOrdered, customers, returningCustomers }`. |
+| `stats` | `StoreStats`: `revenue`, `orders`, `averageOrderValue`, `unitsSold`, `conversion` and `returningShare`, each a `Stat` of `{ value, previous, change }`. A rate is 0 to 1. A value that cannot be worked out is null. |
+| `days` | `DayTotal[]`: `{ day, cents, orders }` for every day of the range. |
+| `months` | `MonthTotal[]`: `{ month, fromDay, toDay, cents, orders }` for every month the range has a day in. |
+| `topByRevenue`, `topByUnits` | `ProductTotal[]`: `{ productId, productTitle, units, cents }`, the highest first. |
+| `sellThrough` | `SellThrough[]`: `{ variantId, productId, productTitle, variantTitle, sku, unitsSold, onHand, rate }`, the highest rate first. |
+| `lowStock` | `StockFact[]`: the low variants, the fewest available first. |
 
 ## Templates
 
@@ -157,7 +147,9 @@ range (today when left out or not a day). 30 and 90 days are drawn by day, and
 on that month's last day.
 
 The page's header is `PageHeader` from `@elements/ui` with the range switch in
-its actions. Each of the six numbers is written beside its change from the days
+its actions. The header's `<h1>` is `data.title`, which `load` returns as
+"Store metrics". An app whose menu names the page otherwise sets its menu
+label on the data: `{ ...load(req, res), title: "Metrics" }`. Each of the six numbers is written beside its change from the days
 before. A change that cannot be worked out, because the days before have
 nothing to compare with or a rate is missing, is written "Change unknown
 against the 30 days before" and never as 0%.

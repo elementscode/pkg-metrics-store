@@ -109,7 +109,7 @@ function lowStockNote(data: OverviewData): string {
   data: OverviewData,
 )>
   <div class="metrics-store stack is-xl">
-    <PageHeader label="Metrics" title="Store metrics" description={lede(data)}>
+    <PageHeader label="Metrics" title={data.title} description={lede(data)}>
       <ButtonGroup slot="actions" label="Range">
         <ButtonLink
           e:for={choice of data.choices}

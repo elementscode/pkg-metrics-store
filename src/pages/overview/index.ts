@@ -39,7 +39,11 @@ export interface RangeChoice {
 
 /** What the overview page shows, as its load function returns it. */
 export interface OverviewData {
-  /** The page's title, for the app's <title>. */
+  /**
+   * The page's title, which the template writes as its h1 and the app
+   * writes in its <title>. An app that names the page otherwise in its menu
+   * sets it on the data it passes to the template.
+   */
   title: string;
 
   /** The path option: where the app routes this page. */
