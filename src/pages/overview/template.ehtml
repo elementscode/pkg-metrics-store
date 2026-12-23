@@ -1,5 +1,5 @@
 import "./style.css";
-import type { OverviewData } from "./index";
+import type { OverviewData, OverviewLinks } from "./index";
 import { Badge } from "@elements/ui/badge";
 import { ButtonLink } from "@elements/ui/button";
 import { ButtonGroup } from "@elements/ui/button-group";
@@ -31,11 +31,10 @@ function lede(data: OverviewData): string {
 }
 
 /*
- * The link to a variant's product, or "" when the page has no product path
- * or the row names no product.
+ * The link to a variant's product, or "" when the row names no product.
  */
-function productLink(data: OverviewData, productId: string | null | undefined): string {
-  return data.productPath !== "" && productId ? `${data.productPath}${productId}` : "";
+function productLink(links: OverviewLinks, productId: string | null | undefined): string {
+  return productId ? links.product(productId) : "";
 }
 
 /* What a point of the charts adds up, for a card's description. */
@@ -43,13 +42,13 @@ function each(data: OverviewData): string {
   return data.bucket === Bucket.Month ? "month" : "day";
 }
 
-/* The line under a chart's title. It says what a click does when it does something. */
+/* The line under a chart's title. It says what a click does. */
 function chartNote(data: OverviewData, what: string): string {
   if (data.bucket === Bucket.Month) {
     return `${what} Click a month to open its last 30 days.`;
   }
 
-  return data.orderDayPath === "" ? what : `${what} Click a day to open its orders.`;
+  return `${what} Click a day to open its orders.`;
 }
 
 function averageOrderValue(data: OverviewData): string {
@@ -103,10 +102,12 @@ function lowStockNote(data: OverviewData): string {
  * The whole content of the store metrics page: the range switch, the six
  * headline numbers with their change, revenue and orders by day or month,
  * the top products, sell-through and low stock. data is what the page's
- * load function returns.
+ * load function returns. links gives the address of a product's page and
+ * of a day's orders in the app.
  */
 <Overview (
   data: OverviewData,
+  links: OverviewLinks,
 )>
   <div class="metrics-store stack is-xl">
     <PageHeader label="Metrics" title={data.title} description={lede(data)}>
@@ -179,7 +180,7 @@ function lowStockNote(data: OverviewData): string {
         <CardContent>
           <RevenueChart
             points={data.revenue}
-            dayPath={data.orderDayPath}
+            dayLink={links.orderDay}
             currency={data.currency}
             label={`Revenue by ${each(data)}`}
           />
@@ -190,7 +191,7 @@ function lowStockNote(data: OverviewData): string {
         <CardContent>
           <OrdersChart
             points={data.orders}
-            dayPath={data.orderDayPath}
+            dayLink={links.orderDay}
             label={`Orders by ${each(data)}`}
           />
         </CardContent>
@@ -206,7 +207,7 @@ function lowStockNote(data: OverviewData): string {
           <TopProducts
             products={data.topByRevenue}
             by="revenue"
-            productPath={data.productPath}
+            productLink={links.product}
             currency={data.currency}
             label="Top products by revenue"
           />
@@ -218,7 +219,7 @@ function lowStockNote(data: OverviewData): string {
           <TopProducts
             products={data.topByUnits}
             by="units"
-            productPath={data.productPath}
+            productLink={links.product}
             label="Top products by units"
           />
         </CardContent>
@@ -254,8 +255,8 @@ function lowStockNote(data: OverviewData): string {
               <tr e:for={row of data.sellThrough}>
                 <TableCell wrap>
                   <a
-                    e:if={productLink(data, row.productId) !== ""}
-                    href={productLink(data, row.productId)}
+                    e:if={productLink(links, row.productId) !== ""}
+                    href={productLink(links, row.productId)}
                   >{variantName(row.productTitle, row.variantTitle)}</a>
                   <span e:else>{variantName(row.productTitle, row.variantTitle)}</span>
                   <span e:if={row.sku !== ""} class="metrics-store-sku">{row.sku}</span>
@@ -297,8 +298,8 @@ function lowStockNote(data: OverviewData): string {
               <tr e:for={row of data.lowStock}>
                 <TableCell wrap>
                   <a
-                    e:if={productLink(data, row.productId) !== ""}
-                    href={productLink(data, row.productId)}
+                    e:if={productLink(links, row.productId) !== ""}
+                    href={productLink(links, row.productId)}
                   >{variantName(row.productTitle, row.variantTitle)}</a>
                   <span e:else>{variantName(row.productTitle, row.variantTitle)}</span>
                   <span e:if={row.sku !== ""} class="metrics-store-sku">{row.sku}</span>

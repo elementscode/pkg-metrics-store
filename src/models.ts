@@ -67,8 +67,8 @@ export interface StockFact {
   variantId: string;
 
   /**
-   * The variant's product. With it and the productPath option, the
-   * variant's row links to the product.
+   * The variant's product. With it, the variant's row on the overview
+   * page links to the product, at the address the page's links give.
    */
   productId?: string;
   productTitle: string;
@@ -271,7 +271,11 @@ export interface RevenuePoint {
   /** Revenue in whole cents. */
   cents: number;
 
-  /** Where a click on the point goes. Left out, the chart's `dayPath` and the day make the link. */
+  /**
+   * Where a click on the point goes, when it is this page on other days: a
+   * query such as "?range=30&end=2026-05-31". Left out, the chart's
+   * `dayLink` gives the link for the point's day.
+   */
   href?: string;
 }
 
@@ -284,6 +288,10 @@ export interface OrdersPoint {
   day: Day;
   orders: number;
 
-  /** Where a click on the bar goes. Left out, the chart's `dayPath` and the day make the link. */
+  /**
+   * Where a click on the bar goes, when it is this page on other days: a
+   * query such as "?range=30&end=2026-05-31". Left out, the chart's
+   * `dayLink` gives the link for the bar's day.
+   */
   href?: string;
 }

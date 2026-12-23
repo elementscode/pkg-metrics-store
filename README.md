@@ -24,17 +24,14 @@ The package has no migration.
 
 ```jsoc config.jsoc
 metricsStore: {
-  path: "/b/metrics",
   currency: "USD",
-  productPath: "/b/products/",
-  orderDayPath: "/b/orders?day=",
 },
 ```
 
-No key is a secret and each has a default, listed under Configuration, so
-the same block serves development and production. `productPath` and
-`orderDayPath` are the starts of the links a product and a day of a chart
-open. Leave either out and that click does nothing.
+`currency` is the currency every amount is written in. It is no secret and
+is `"USD"` when left out, so the same block serves development and
+production. The section holds no path: the app's `index.ts` routes the page,
+and the app's wrapper template passes the page its links.
 
 ### Setup
 
@@ -109,8 +106,14 @@ import metrics from "#app/pages/b/metrics";
 app.route("/b/metrics", metrics);
 ```
 
-The wrapper page calls the package's `load` and puts the package's template
-in the app's layout:
+The app routes the page at a path the app chooses. The wrapper page calls
+the package's `load` and puts the package's template in the app's layout.
+The wrapper template passes `<Overview>` its `links`. `links.product` is
+given a product's id and returns the address of the app's page for that
+product. `links.orderDay` is given a day, such as `2026-12-01`, and returns
+the address of the app's list of that day's orders. A product's name opens
+the first address, and a day of the revenue and orders charts opens the
+second.
 
 ```ts app/pages/b/metrics/index.ts
 import { Request, Response } from "@elements/app";
@@ -145,7 +148,13 @@ import { SiteLayout } from "#app/shared/templates/site-layout";
   </head>
   <body>
     <SiteLayout {shell} active="metrics">
-      <Overview {data} />
+      <Overview
+        {data}
+        links={{
+          product: (id) => `/b/products/${id}`,
+          orderDay: (day) => `/b/orders?day=${day}`,
+        }}
+      />
     </SiteLayout>
   </body>
 </html>
@@ -255,7 +264,7 @@ export function stockFacts(): StockFact[] {
 }
 ```
 
-**The `orderDayPath` link.** A day of a chart opens
+**The `links.orderDay` link.** With the links above, a day of a chart opens
 `/b/orders?day=2026-12-01`. The orders page of `@elements/store-orders`
 filters by a first and a last day, so the store scaffold's wrapper of that page
 sends a day on as both:
@@ -315,10 +324,7 @@ The options come from the app's `config.jsoc`:
 
 | Option | Type | Default | What it sets |
 |---|---|---|---|
-| `path` | `string` | `"/metrics"` | Where the app routes the overview page. The range switch links to it. |
 | `currency` | `string` | `"USD"` | The currency every amount is written in. |
-| `productPath` | `string` | `""` | The start of the link to a product's editor, such as `"/products/"`. The product's id is added to its end. Empty, a product's name is plain text. |
-| `orderDayPath` | `string` | `""` | The start of the link to one day's orders, such as `"/orders?day="`. The day is added to its end. Empty, a click on a day does nothing. |
 
 ## Hooks
 
@@ -335,7 +341,7 @@ route.
 | `orders` | `(fromDay: string, toDay: string) => OrderFact[] \| Promise<OrderFact[]>` | The paid orders whose paid day is in the days given: `{ id, day, customerKey, totalCents, subtotalCents, shippingCents, taxCents, refundedCents }`. |
 | `lines` | `(fromDay: string, toDay: string) => LineFact[] \| Promise<LineFact[]>` | The lines of those orders: `{ orderId, day, variantId, productId, productTitle, variantTitle, quantity, amountCents }`. |
 | `carts` | `(fromDay: string, toDay: string) => CartFact[] \| Promise<CartFact[]>` | One row a day: `{ day, carts, ordered }`. |
-| `stock` | `() => StockFact[] \| Promise<StockFact[]>` | Every variant now: `{ variantId, productId?, productTitle, variantTitle, sku, onHand, available, lowStockAt }`. With `productId` and the `productPath` option, the variant's row in the sell-through and low stock tables links to the product. |
+| `stock` | `() => StockFact[] \| Promise<StockFact[]>` | Every variant now: `{ variantId, productId?, productTitle, variantTitle, sku, onHand, available, lowStockAt }`. With `productId`, the variant's row in the sell-through and low stock tables links to the product, at the address `links.product` returns. |
 
 The page calls each hook once. It asks for the orders from
 `"1970-01-01"` to the last day of the range, because a returning customer is
@@ -374,15 +380,27 @@ for the days before it:
 
 ## Pages
 
-| Folder | Tag | Data type | Route | `load` checks |
-|---|---|---|---|---|
-| `pages/overview` | `<Overview>` | `OverviewData` | the `path` option | `MetricsStoreAction.Read` |
+| Folder | Tag | Data type | Links type | Route | `load` checks |
+|---|---|---|---|---|---|
+| `pages/overview` | `<Overview>` | `OverviewData` | `OverviewLinks` | A path the app chooses, such as `/metrics` | `MetricsStoreAction.Read` |
+
+`<Overview>` takes two attributes, `data` and `links`, and both are required.
+`OverviewLinks` is exported from `@elements/metrics-store/pages/overview`:
+
+```ts src/pages/overview/index.ts
+export interface OverviewLinks {
+  product: (id: string) => string;
+  orderDay: (day: string) => string;
+}
+```
 
 `load` reads `?range=30`, `?range=90` or `?range=365` (30 days, 90 days or 12
 months; anything else is 30 days) and `?end=2026-11-30`, the last day of the
 range (today when left out or not a day). 30 and 90 days are drawn by day, and
 12 months by month. A click on a month opens the page on the 30 days that end
-on that month's last day.
+on that month's last day. The links of the range switch and of a month are
+the query alone, such as `?range=30&end=2026-05-31`, so the browser keeps the
+path it is at.
 
 The page's header is `PageHeader` from `@elements/ui` with the range switch in
 its actions. The header's `<h1>` is `data.title`, which `load` returns as
@@ -399,18 +417,18 @@ The menu entry and the wrapper page are under "Integration".
 
 | Import | Tag | Attributes |
 |---|---|---|
-| `@elements/metrics-store/templates/revenue-chart` | `<RevenueChart>` | `points: { label: string; day: string; cents: number; href?: string }[]`, `dayPath: string = ""`, `currency: string = "USD"`, `label: string = "Revenue"` |
-| `@elements/metrics-store/templates/orders-chart` | `<OrdersChart>` | `points: { label: string; day: string; orders: number; href?: string }[]`, `dayPath: string = ""`, `label: string = "Orders"` |
-| `@elements/metrics-store/templates/top-products` | `<TopProducts>` | `products: { productId: string; productTitle: string; units: number; cents: number }[]`, `by: "revenue" \| "units" = "revenue"`, `productPath: string = ""`, `currency: string = "USD"`, `label: string = "Top products"` |
+| `@elements/metrics-store/templates/revenue-chart` | `<RevenueChart>` | `points: { label: string; day: string; cents: number; href?: string }[]`, `dayLink: ((day: string) => string) \| undefined = undefined`, `currency: string = "USD"`, `label: string = "Revenue"` |
+| `@elements/metrics-store/templates/orders-chart` | `<OrdersChart>` | `points: { label: string; day: string; orders: number; href?: string }[]`, `dayLink: ((day: string) => string) \| undefined = undefined`, `label: string = "Orders"` |
+| `@elements/metrics-store/templates/top-products` | `<TopProducts>` | `products: { productId: string; productTitle: string; units: number; cents: number }[]`, `by: "revenue" \| "units" = "revenue"`, `productLink: ((id: string) => string) \| undefined = undefined`, `currency: string = "USD"`, `label: string = "Top products"` |
 
-A click on a point or a bar of the first two opens `dayPath` with the point's
-day added to its end, or the point's own `href` when it has one. With neither,
-a click does nothing.
+A click on a point or a bar of the first two opens the address `dayLink`
+returns for the point's day, or the point's own `href` when it has one. With
+neither, a click does nothing.
 
 `<TopProducts>` is a list with one row for each product: the product's full
 name, which wraps when it is long, its amount, and a bar whose length is the
-product's share of the largest amount in the list. With a `productPath` the
-name is a link to `productPath` with the product's id added to its end. With
-none the name is plain text. It draws the products in the order given, so pass
+product's share of the largest amount in the list. With a `productLink` the
+name is a link to the address it returns for the product's id. With none the
+name is plain text. It draws the products in the order given, so pass
 the highest first. The row types are `RevenuePoint`, `OrdersPoint` and
 `ProductTotal` in `@elements/metrics-store/models`.

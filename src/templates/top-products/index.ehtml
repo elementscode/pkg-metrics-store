@@ -43,13 +43,13 @@ function barWidth(product: TopProduct, by: string, most: number): string {
  * the product's lines, or "units". Each row writes the product's whole
  * name, which wraps when it is long, with its amount at the end.
  *
- * With a `productPath`, a product's name is a link to `productPath` with
- * the product's id added to its end. With none, the name is plain text.
+ * With a `productLink`, a product's name is a link to the address it
+ * returns for the product's id. With none, the name is plain text.
  */
 <TopProducts (
   products: TopProduct[],
   by: "revenue" | "units" = "revenue",
-  productPath: string = "",
+  productLink: ((id: string) => string) | undefined = undefined,
   currency: string = "USD",
   label: string = "Top products",
 )>
@@ -68,9 +68,9 @@ function barWidth(product: TopProduct, by: string, most: number): string {
   >
     <li e:for={product of products} class="metrics-store-top-product">
       <a
-        e:if={productPath !== ""}
+        e:if={productLink !== undefined}
         class="metrics-store-top-product-name"
-        href={`${productPath}${product.productId}`}
+        href={productLink?.(product.productId)}
       >{product.productTitle}</a>
       <span e:else class="metrics-store-top-product-name">{product.productTitle}</span>
 

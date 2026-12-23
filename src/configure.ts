@@ -5,26 +5,8 @@ import { CartFact, Day, LineFact, MetricsStoreAction, OrderFact, StockFact } fro
  * Plain values from the app's config.jsoc, passed as `config.metricsStore`.
  */
 export interface MetricsStoreOptions {
-  /** The path the app routes the overview page at. The range switch links to it. */
-  path?: string;
-
   /** The currency every amount is written in. */
   currency?: string;
-
-  /**
-   * The start of the link to one product's editor, such as "/products/".
-   * The product's id is added to its end. When set, a product of the top
-   * products charts opens that link. Left out, a click does nothing.
-   */
-  productPath?: string;
-
-  /**
-   * The start of the link to the orders of one day, such as
-   * "/orders?day=". The day, "2026-12-01", is added to its end. When set,
-   * a day of the revenue and orders charts opens that link. Left out, a
-   * click on a day does nothing.
-   */
-  orderDayPath?: string;
 }
 
 /**
@@ -67,10 +49,7 @@ export interface MetricsStoreHooks {
 }
 
 const DEFAULTS: Required<MetricsStoreOptions> = {
-  path: "/metrics",
   currency: "USD",
-  productPath: "",
-  orderDayPath: "",
 };
 
 let options: Required<MetricsStoreOptions> = DEFAULTS;

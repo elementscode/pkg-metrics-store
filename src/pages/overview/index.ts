@@ -30,7 +30,7 @@ export interface RangeChoice {
   range: MetricsRange;
   label: string;
 
-  /** The link that opens the page on this range. */
+  /** The link that opens the page on this range: a query, such as "?range=90". */
   href: string;
 
   /** True for the range the page shows. */
@@ -46,15 +46,7 @@ export interface OverviewData {
    */
   title: string;
 
-  /** The path option: where the app routes this page. */
-  path: string;
   currency: string;
-
-  /** The productPath option: the start of the link to a product, or "". */
-  productPath: string;
-
-  /** The orderDayPath option: the start of the link to a day's orders, or "". */
-  orderDayPath: string;
   range: MetricsRange;
   choices: RangeChoice[];
 
@@ -90,6 +82,17 @@ export interface OverviewData {
   lowStockCount: number;
 }
 
+/**
+ * The links of the overview page, which the app's wrapper template passes
+ * as `links`. product returns the address of the app's page for one
+ * product, given the product's id. orderDay returns the address of the
+ * app's list of the orders of one day, given the day as "2026-12-01".
+ */
+export interface OverviewLinks {
+  product: (id: string) => string;
+  orderDay: (day: string) => string;
+}
+
 const LABELS: [MetricsRange, string][] = [
   [MetricsRange.Days30, "30 days"],
   [MetricsRange.Days90, "90 days"],
@@ -110,32 +113,29 @@ function rangeFrom(value: unknown): MetricsRange {
   }
 }
 
-/* The links of the range switch. A page opened on a last day keeps that day. */
-function choicesOf(path: string, active: MetricsRange, end: Day | null): RangeChoice[] {
+/* The links of the range switch: each a query on the address the browser
+   is at. A page opened on a last day keeps that day. */
+function choicesOf(active: MetricsRange, end: Day | null): RangeChoice[] {
   const suffix = end === null ? "" : `&end=${end}`;
 
   return LABELS.map(([range, label]) => {
-    return { range, label, href: `${path}?range=${range}${suffix}`, active: range === active };
+    return { range, label, href: `?range=${range}${suffix}`, active: range === active };
   });
 }
 
 /*
- * The points of the two charts. A day's link is made by the chart from
- * orderDayPath. A month opens this page on the 30 days that end on the
- * month's last day in the range.
+ * The points of the two charts. A day's link comes from the page's links.
+ * A month opens this page on the 30 days that end on the month's last day
+ * in the range, with a query on the address the browser is at.
  */
-function pointsOf(
-  summary: StoreSummary,
-  bucket: Bucket,
-  path: string,
-): { revenue: RevenuePoint[]; orders: OrdersPoint[] } {
+function pointsOf(summary: StoreSummary, bucket: Bucket): { revenue: RevenuePoint[]; orders: OrdersPoint[] } {
   const revenue: RevenuePoint[] = [];
   const orders: OrdersPoint[] = [];
 
   if (bucket === Bucket.Month) {
     for (const each of summary.months) {
       const label = monthName(each.month);
-      const href = `${path}?range=${MetricsRange.Days30}&end=${each.toDay}`;
+      const href = `?range=${MetricsRange.Days30}&end=${each.toDay}`;
 
       revenue.push({ label, day: each.fromDay, cents: each.cents, href });
       orders.push({ label, day: each.fromDay, orders: each.orders, href });
@@ -177,16 +177,13 @@ export default function load(req: Request, res: Response): OverviewData {
   const days = rangeOf(range, end ?? today());
   const summary = summaryOf(storeFacts(days), days);
   const bucket = range === MetricsRange.Months12 ? Bucket.Month : Bucket.Day;
-  const points = pointsOf(summary, bucket, options.path);
+  const points = pointsOf(summary, bucket);
 
   return {
     title: "Store metrics",
-    path: options.path,
     currency: options.currency,
-    productPath: options.productPath,
-    orderDayPath: options.orderDayPath,
     range,
-    choices: choicesOf(options.path, range, end),
+    choices: choicesOf(range, end),
     days,
     previous: summary.previous,
     before: `the ${daysIn(days)} days before`,

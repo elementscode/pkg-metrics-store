@@ -11,6 +11,12 @@ import { TopProducts } from "./templates/top-products";
 
 const RES = {} as Response;
 
+/* The overview page's links, as an app's wrapper template passes them. */
+const LINKS = {
+  product: (id: string) => `/products/${id}`,
+  orderDay: (day: string) => `/orders?day=${day}`,
+};
+
 /* A request with a query and nothing else, which is all the overview's load reads. */
 function request(query: Record<string, string> = {}): Request {
   return { params: {}, query } as unknown as Request;
@@ -248,7 +254,7 @@ test("metrics-store", () => {
   });
 
   test("the overview's load reads the range and the last day from the query", () => {
-    configure({ path: "/numbers", productPath: "/products/", orderDayPath: "/orders?day=" }, fixtureHooks());
+    configure({}, fixtureHooks());
 
     const data = load(request(JUNE), RES);
 
@@ -261,9 +267,9 @@ test("metrics-store", () => {
     equal(data.revenue[29], { label: "Jun 20", day: "2026-06-20", cents: 7500 });
     equal(data.orders[20], { label: "Jun 11", day: "2026-06-11", orders: 2 });
     equal(data.choices.map((each) => each.href), [
-      "/numbers?range=30&end=2026-06-20",
-      "/numbers?range=90&end=2026-06-20",
-      "/numbers?range=365&end=2026-06-20",
+      "?range=30&end=2026-06-20",
+      "?range=90&end=2026-06-20",
+      "?range=365&end=2026-06-20",
     ]);
     equal(data.choices.map((each) => each.active), [true, false, false]);
     equal(data.topByRevenue[0].productId, "p1");
@@ -283,7 +289,7 @@ test("metrics-store", () => {
 
     equal(data.range, MetricsRange.Days30);
     equal(data.days.toDay, today());
-    equal(data.choices[1].href, "/metrics?range=90");
+    equal(data.choices[1].href, "?range=90");
   });
 
   test("12 months are drawn by month, and a month opens its last 30 days", () => {
@@ -299,20 +305,20 @@ test("metrics-store", () => {
       label: "May 26",
       day: "2026-05-01",
       cents: 5000,
-      href: "/metrics?range=30&end=2026-05-31",
+      href: "?range=30&end=2026-05-31",
     });
     equal(data.orders[11], {
       label: "Jun 26",
       day: "2026-06-01",
       orders: 6,
-      href: "/metrics?range=30&end=2026-06-20",
+      href: "?range=30&end=2026-06-20",
     });
   });
 
   test("the overview page writes each number, its change and the tables", () => {
-    configure({ productPath: "/products/", orderDayPath: "/orders?day=" }, fixtureHooks());
+    configure({}, fixtureHooks());
 
-    const page = new Overview({ data: load(request(JUNE), RES) }).toHtml();
+    const page = new Overview({ data: load(request(JUNE), RES), links: LINKS }).toHtml();
 
     equal(page.includes(">Store metrics</h1>"), true);
     equal(page.includes("May 22, 2026 to Jun 20, 2026, against the 30 days before."), true);
@@ -324,7 +330,7 @@ test("metrics-store", () => {
     equal(page.includes("50.0%"), true);
     equal(page.includes("+50.0 pts from the 30 days before"), true);
     equal(page.includes("2 of 4 customers had ordered before"), true);
-    equal(page.includes("/metrics?range=90&amp;end=2026-06-20"), true);
+    equal(page.includes("href='?range=90&amp;end=2026-06-20'"), true);
     equal(page.includes("Click a day to open its orders."), true);
     equal(page.includes("Dutch Oven, Clay"), true);
     equal(page.includes("SKU-v2"), true);
@@ -337,26 +343,37 @@ test("metrics-store", () => {
     equal(page.includes("<span>Old Kettle</span>"), true);
   });
 
-  test("with no productPath a row of the tables is plain text", () => {
+  test("every link of the overview page to another page comes from the page's links", () => {
     configure({}, fixtureHooks());
 
-    const page = new Overview({ data: load(request(JUNE), RES) }).toHtml();
+    const page = new Overview({
+      data: load(request(JUNE), RES),
+      links: { product: (id) => `/x-product/${id}`, orderDay: (day) => `/x-orders/${day}` },
+    }).toHtml();
 
-    equal(page.includes("<span>Dutch Oven, Clay</span>"), true);
-    equal(page.includes("<a href='/products/"), false);
+    const hrefs = [...page.matchAll(/href=(['"])(.*?)\1/g)].map((found) => found[2]);
+    const ranges = hrefs.filter((href) => href.startsWith("?"));
+    const others = hrefs.filter((href) => !href.startsWith("?"));
+
+    // The range switch is three queries on the address the browser is at.
+    equal(ranges.length, 3);
+
+    // Every other link is to a product, at the address the app's links give.
+    equal(others.length > 0, true);
+    equal(others.every((href) => /^\/x-product\/p\d$/.test(href)), true);
+    equal(others.includes("/x-product/p1"), true);
   });
 
   test("the overview page of a store with no rows says so", () => {
     configure({}, { authorize: () => true, orders: () => [], lines: () => [], carts: () => [], stock: () => [] });
 
-    const page = new Overview({ data: load(request(), RES) }).toHtml();
+    const page = new Overview({ data: load(request(), RES), links: LINKS }).toHtml();
 
     equal(page.includes("No orders"), true);
     equal(page.includes("No carts"), true);
     equal(page.includes("No customers"), true);
     equal(page.includes("No sales in these days."), true);
     equal(page.includes("Nothing is low."), true);
-    equal(page.includes("Click a day"), false);
 
     // With nothing before to compare with, each of the six changes is unknown and none is 0%.
     equal(page.split("Change unknown against the 30 days before").length - 1, 6);
@@ -419,11 +436,11 @@ test("chart templates", () => {
     { label: "Dec 2", day: "2026-12-02", orders: 9 },
   ];
 
-  test("a chart with a dayPath or a point with an href shows a pointer", () => {
+  test("a chart with a dayLink or a point with an href shows a pointer", () => {
     equal(new RevenueChart({ points }).toHtml().includes("cursor: pointer"), false);
-    equal(new RevenueChart({ points, dayPath: "/orders?day=" }).toHtml().includes("cursor: pointer"), true);
+    equal(new RevenueChart({ points, dayLink: LINKS.orderDay }).toHtml().includes("cursor: pointer"), true);
     equal(new OrdersChart({ points: bars }).toHtml().includes("cursor: pointer"), false);
-    equal(new OrdersChart({ points: bars, dayPath: "/orders?day=" }).toHtml().includes("cursor: pointer"), true);
+    equal(new OrdersChart({ points: bars, dayLink: LINKS.orderDay }).toHtml().includes("cursor: pointer"), true);
 
     const linked = [{ ...bars[0], href: "/orders?day=2026-12-01" }];
 
@@ -444,7 +461,7 @@ test("chart templates", () => {
       { productId: "p3", productTitle: "Oak Spoon", units: 0, cents: 0 },
     ];
 
-    const byRevenue = new TopProducts({ products, productPath: "/products/" }).toHtml();
+    const byRevenue = new TopProducts({ products, productLink: LINKS.product }).toHtml();
 
     // A long name is written whole, the amount is whole dollars, and the name links to the product.
     equal(byRevenue.includes(long), true);

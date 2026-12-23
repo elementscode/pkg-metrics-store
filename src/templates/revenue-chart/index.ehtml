@@ -13,17 +13,20 @@ function rows(points: RevenuePoint[]) {
   return points.map((each) => ({ label: each.label, revenue: each.cents / 100 }));
 }
 
-/* Where a click on a point goes: its own href, or dayPath and its day. "" goes nowhere. */
-function linkOf(point: RevenuePoint, dayPath: string): string {
+/* A function that returns the address of the app's page for one day, or none. */
+type DayLink = ((day: string) => string) | undefined;
+
+/* Where a click on a point goes: its own href, or what dayLink returns for its day. "" goes nowhere. */
+function linkOf(point: RevenuePoint, dayLink: DayLink): string {
   if (point.href !== undefined) {
     return point.href;
   }
 
-  return dayPath === "" ? "" : `${dayPath}${point.day}`;
+  return dayLink === undefined ? "" : dayLink(point.day);
 }
 
-function open(point: RevenuePoint, dayPath: string): void {
-  const href = linkOf(point, dayPath);
+function open(point: RevenuePoint, dayLink: DayLink): void {
+  const href = linkOf(point, dayLink);
 
   if (href !== "") {
     redirect(href);
@@ -31,8 +34,8 @@ function open(point: RevenuePoint, dayPath: string): void {
 }
 
 /* The chart shows a pointer when a click on a point goes somewhere. */
-function sized(points: RevenuePoint[], dayPath: string): string {
-  const linked = points.some((each) => linkOf(each, dayPath) !== "");
+function sized(points: RevenuePoint[], dayLink: DayLink): string {
+  const linked = points.some((each) => linkOf(each, dayLink) !== "");
 
   return linked ? "height: 16rem; cursor: pointer" : "height: 16rem";
 }
@@ -41,13 +44,13 @@ function sized(points: RevenuePoint[], dayPath: string): string {
  * Revenue point by point: a day or a month each. `points` are plain rows
  * with the label the axis shows, the day and the revenue in whole cents.
  *
- * A click on a point opens `dayPath` with the point's day, "2026-12-01",
- * added to its end, or the point's own `href` when it has one. With
+ * A click on a point opens the address `dayLink` returns for the point's
+ * day, "2026-12-01", or the point's own `href` when it has one. With
  * neither, a click does nothing.
  */
 <RevenueChart (
   points: RevenuePoint[],
-  dayPath: string = "",
+  dayLink: ((day: string) => string) | undefined = undefined,
   currency: string = "USD",
   label: string = "Revenue",
 )>
@@ -56,11 +59,11 @@ function sized(points: RevenuePoint[], dayPath: string): string {
     data={rows(points)}
     config={CONFIG}
     x="label"
-    onItemClick={(index: number) => open(points[index], dayPath)}
+    onItemClick={(index: number) => open(points[index], dayLink)}
     fill="gradient"
     {label}
     valueAxis={{ tickFormatter: (value: number) => compactMoney(value, currency) }}
     tooltip={{ formatter: (value: unknown) => money(Number(value) * 100, currency) }}
-    style={sized(points, dayPath)}
+    style={sized(points, dayLink)}
   />
 </RevenueChart>
