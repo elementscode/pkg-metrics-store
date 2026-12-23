@@ -364,6 +364,30 @@ test("metrics-store", () => {
     equal(others.includes("/x-product/p1"), true);
   });
 
+  test("a link the app passes as null is drawn as the same text with no link", () => {
+    configure({}, fixtureHooks());
+
+    const data = load(request(JUNE), RES);
+    const orderDay = (day: string) => `/x-orders/${day}`;
+    const product = (id: string) => `/x-product/${id}`;
+
+    // No product page: the names are written, and the only links are the range switch.
+    const noProduct = new Overview({ data, links: { product: null, orderDay } }).toHtml();
+    const hrefs = [...noProduct.matchAll(/href=(['"])(.*?)\1/g)].map((found) => found[2]);
+
+    equal(hrefs.every((href) => href.startsWith("?")), true);
+    equal(noProduct.includes("<span>Dutch Oven, Clay</span>"), true);
+    equal(noProduct.includes("Click a day to open its orders."), true);
+
+    // No list of a day's orders: the charts name no click, and the products still link.
+    const noDay = new Overview({ data, links: { product, orderDay: null } }).toHtml();
+
+    equal(noDay.includes("Click a day to open its orders."), false);
+    equal(noDay.includes("Order totals less refunds."), true);
+    equal(noDay.includes("cursor: pointer"), false);
+    equal(noDay.includes("<a href='/x-product/p1'>Dutch Oven, Clay</a>"), true);
+  });
+
   test("the overview page of a store with no rows says so", () => {
     configure({}, { authorize: () => true, orders: () => [], lines: () => [], carts: () => [], stock: () => [] });
 

@@ -86,11 +86,15 @@ export interface OverviewData {
  * The links of the overview page, which the app's wrapper template passes
  * as `links`. product returns the address of the app's page for one
  * product, given the product's id. orderDay returns the address of the
- * app's list of the orders of one day, given the day as "2026-12-01".
+ * app's list of the orders of one day, given the day as "2026-12-01". An
+ * app with no page for a product passes null as product, and a product's
+ * name is then text with no link. An app with no list of a day's orders
+ * passes null as orderDay, and a click on a day of a chart then opens
+ * nothing.
  */
 export interface OverviewLinks {
-  product: (id: string) => string;
-  orderDay: (day: string) => string;
+  product: ((id: string) => string) | null;
+  orderDay: ((day: string) => string) | null;
 }
 
 const LABELS: [MetricsRange, string][] = [

@@ -31,10 +31,11 @@ function lede(data: OverviewData): string {
 }
 
 /*
- * The link to a variant's product, or "" when the row names no product.
+ * The link to a variant's product, or "" when the row names no product or
+ * the app passes no link to a product's page.
  */
 function productLink(links: OverviewLinks, productId: string | null | undefined): string {
-  return productId ? links.product(productId) : "";
+  return productId && links.product !== null ? links.product(productId) : "";
 }
 
 /* What a point of the charts adds up, for a card's description. */
@@ -42,13 +43,14 @@ function each(data: OverviewData): string {
   return data.bucket === Bucket.Month ? "month" : "day";
 }
 
-/* The line under a chart's title. It says what a click does. */
-function chartNote(data: OverviewData, what: string): string {
+/* The line under a chart's title. It says what a click does, and names no
+   click on a day in an app that passes no link to a day's orders. */
+function chartNote(data: OverviewData, links: OverviewLinks, what: string): string {
   if (data.bucket === Bucket.Month) {
     return `${what} Click a month to open its last 30 days.`;
   }
 
-  return `${what} Click a day to open its orders.`;
+  return links.orderDay === null ? what : `${what} Click a day to open its orders.`;
 }
 
 function averageOrderValue(data: OverviewData): string {
@@ -103,7 +105,7 @@ function lowStockNote(data: OverviewData): string {
  * headline numbers with their change, revenue and orders by day or month,
  * the top products, sell-through and low stock. data is what the page's
  * load function returns. links gives the address of a product's page and
- * of a day's orders in the app.
+ * of a day's orders in the app, each null for an app with no such page.
  */
 <Overview (
   data: OverviewData,
@@ -175,23 +177,23 @@ function lowStockNote(data: OverviewData): string {
     <div class="metrics-store-panels">
       <Card
         title={`Revenue by ${each(data)}`}
-        description={chartNote(data, "Order totals less refunds.")}
+        description={chartNote(data, links, "Order totals less refunds.")}
       >
         <CardContent>
           <RevenueChart
             points={data.revenue}
-            dayLink={links.orderDay}
+            dayLink={links.orderDay ?? undefined}
             currency={data.currency}
             label={`Revenue by ${each(data)}`}
           />
         </CardContent>
       </Card>
 
-      <Card title={`Orders by ${each(data)}`} description={chartNote(data, "Paid orders.")}>
+      <Card title={`Orders by ${each(data)}`} description={chartNote(data, links, "Paid orders.")}>
         <CardContent>
           <OrdersChart
             points={data.orders}
-            dayLink={links.orderDay}
+            dayLink={links.orderDay ?? undefined}
             label={`Orders by ${each(data)}`}
           />
         </CardContent>
@@ -207,7 +209,7 @@ function lowStockNote(data: OverviewData): string {
           <TopProducts
             products={data.topByRevenue}
             by="revenue"
-            productLink={links.product}
+            productLink={links.product ?? undefined}
             currency={data.currency}
             label="Top products by revenue"
           />
@@ -219,7 +221,7 @@ function lowStockNote(data: OverviewData): string {
           <TopProducts
             products={data.topByUnits}
             by="units"
-            productLink={links.product}
+            productLink={links.product ?? undefined}
             label="Top products by units"
           />
         </CardContent>
