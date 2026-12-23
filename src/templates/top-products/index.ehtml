@@ -21,7 +21,7 @@ const BY_UNITS: ChartConfig = {
 };
 
 /* The longest product name the axis writes in full. */
-const NAME_LENGTH = 20;
+const NAME_LENGTH = 18;
 
 function shortName(name: string): string {
   return name.length > NAME_LENGTH ? `${name.slice(0, NAME_LENGTH - 1).trimEnd()}\u2026` : name;
@@ -79,10 +79,9 @@ function sized(products: TopProduct[], productPath: string): string {
     orientation="horizontal"
     onItemClick={(index: number) => open(products[index], productPath)}
     {label}
-    categoryAxis={{ size: 136, tickFormatter: (value: unknown) => shortName(String(value)) }}
+    categoryAxis={{ size: 124, tickFormatter: (value: unknown) => shortName(String(value)) }}
     labels={{ position: "right", formatter: (value: unknown) => written(Number(value), by, currency) }}
     tooltip={{ formatter: (value: unknown) => written(Number(value), by, currency) }}
-    margin={{ right: 56 }}
     style={sized(products, productPath)}
   />
 </TopProducts>
