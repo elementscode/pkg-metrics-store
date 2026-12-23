@@ -9,8 +9,8 @@ rows, and every number is worked out from those rows.
 
 ## Integration
 
-Each example below is copied from the store reference app, which builds with
-this package. Names that start with `#app/` are that app's own files.
+Each example below is copied from the store scaffold, which builds with
+this package. Names that start with `#app/` are that scaffold's own files.
 
 ### Install
 
@@ -20,7 +20,7 @@ elements install @elements/metrics-store
 
 The package has no migration.
 
-### Config
+### Config Keys
 
 ```jsoc config.jsoc
 metricsStore: {
@@ -160,9 +160,9 @@ The menu is the `AREAS` list of the app's
 { page: "metrics", label: "Metrics", href: "/b/metrics", icon: "trending-up" },
 ```
 
-### Connections
+### Hooks
 
-Each of the four row hooks is a function of the store app's
+Each of the four row hooks is a function of the store scaffold's
 `app/shared/wiring.ts`, which imports each package under its name:
 
 ```ts app/shared/wiring.ts
@@ -257,7 +257,7 @@ export function stockFacts(): StockFact[] {
 
 **The `orderDayPath` link.** A day of a chart opens
 `/b/orders?day=2026-12-01`. The orders page of `@elements/store-orders`
-filters by a first and a last day, so the store app's wrapper of that page
+filters by a first and a last day, so the store scaffold's wrapper of that page
 sends a day on as both:
 
 ```ts app/pages/b/orders/index.ts
