@@ -75,25 +75,28 @@ test("metrics-store", () => {
   test("the overview's load passes MetricsStoreAction.Read and stops when the hook throws", async () => {
     const asked: MetricsStoreAction[] = [];
     const calls: string[] = [];
+    const refusal = new ForbiddenError();
 
     configure({}, {
       ...fixtureHooks(calls),
       authorize: (action) => {
         asked.push(action);
 
-        throw new ForbiddenError("refused");
+        throw refusal;
       },
     });
 
     const error = await thrown(() => load(request(), RES));
 
-    equal(error?.message, "refused");
+    // The hook's own error is passed on unchanged.
+    equal(error === refusal, true);
     equal(asked, [MetricsStoreAction.Read]);
     equal(calls, []);
   });
 
   test("an async authorize hook that refuses stops the load before any row is read", async () => {
     const calls: string[] = [];
+    const refusal = new ForbiddenError();
 
     // A hook that reads the user's roles from the database answers late.
     configure({}, {
@@ -101,14 +104,13 @@ test("metrics-store", () => {
       authorize: async () => {
         await Promise.resolve();
 
-        throw new ForbiddenError("no");
+        throw refusal;
       },
     });
 
     const error = await thrown(() => load(request(JUNE), RES));
 
-    equal(error instanceof ForbiddenError, true);
-    equal(error?.message, "no");
+    equal(error === refusal, true);
     equal(calls, []);
   });
 
@@ -121,7 +123,9 @@ test("metrics-store", () => {
     const error = await thrown(() => load(request(JUNE), RES));
 
     equal(error instanceof ForbiddenError, true);
-    equal(error?.message.includes("did not return true"), true);
+
+    // The hook was passed, so the error does not ask for one.
+    equal(error?.message.includes("pass an authorize function"), false);
     equal(calls, []);
   });
 

@@ -123,9 +123,7 @@ export function authorize(action: MetricsStoreAction): void {
   }
 
   if (settle(hooks.authorize(action)) !== true) {
-    throw new ForbiddenError(
-      "@elements/metrics-store: the authorize function did not return true, so access is refused.",
-    );
+    throw new ForbiddenError();
   }
 }
 
