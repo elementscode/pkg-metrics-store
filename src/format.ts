@@ -98,13 +98,22 @@ function signed(text: string, value: number): string {
 }
 
 /**
+ * What a card writes when a change cannot be worked out: "Change unknown
+ * against the 30 days before". An unknown change is never written as 0%.
+ */
+export function unknownChange(before: string): string {
+  return `Change unknown against ${before}`;
+}
+
+/**
  * The change of a money or count Stat as a percentage of the earlier
  * number, followed by what it is compared with: "+4.2% from the 30 days
- * before". It is "" when there is no earlier number to compare with.
+ * before". With no earlier number, or an earlier number of zero, no
+ * percentage exists and the change is written as unknown.
  */
 export function relativeChange(stat: Stat, before: string): string {
   if (stat.change === null || !stat.previous) {
-    return "";
+    return unknownChange(before);
   }
 
   const rate = stat.change / stat.previous;
@@ -112,10 +121,14 @@ export function relativeChange(stat: Stat, before: string): string {
   return `${signed(percent(rate), rate)} from ${before}`;
 }
 
-/** The change of a rate Stat in percentage points: "-0.8 pts from the 30 days before". */
+/**
+ * The change of a rate Stat in percentage points: "-0.8 pts from the 30
+ * days before". When either rate is missing the change is written as
+ * unknown.
+ */
 export function pointChange(stat: Stat, before: string): string {
   if (stat.change === null) {
-    return "";
+    return unknownChange(before);
   }
 
   const points = stat.change * 100;
@@ -123,7 +136,10 @@ export function pointChange(stat: Stat, before: string): string {
   return `${signed(points.toFixed(1), points)} pts from ${before}`;
 }
 
-/** Whether a change is good news, bad news or neither, as the tone of a StatCard from @elements/ui. */
+/**
+ * Whether a change is good news, bad news or neither, as the tone of a
+ * StatCard from @elements/ui. An unknown change is neither.
+ */
 export function changeTone(stat: Stat): "good" | "bad" | "neutral" {
   if (stat.change === null || stat.change === 0) {
     return "neutral";

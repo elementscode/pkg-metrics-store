@@ -1,0 +1,61 @@
+/* Rules go in the templates layer, so an app's overrides layer restyles
+   them without editing the package. Only @elements/ui tokens are used. */
+@layer templates {
+  /* The list of products, one row each, the highest first. */
+  .metrics-store-top-products {
+    display: grid;
+    gap: var(--space-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  /* One product: its name and its amount on one line, and its bar under them. */
+  .metrics-store-top-product {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: var(--space-4);
+    row-gap: var(--space-2);
+    align-items: baseline;
+    font-size: var(--text-sm);
+  }
+
+  /* A long name wraps beside the amount and is never cut off. */
+  .metrics-store-top-product-name {
+    min-width: 0;
+    color: var(--ink);
+    font-weight: var(--weight-medium);
+    overflow-wrap: anywhere;
+  }
+
+  /* The amounts are in one column of digits, so they compare down the list. */
+  .metrics-store-top-product-amount {
+    color: var(--ink);
+    font-variant-numeric: tabular-nums lining-nums;
+    text-align: end;
+    white-space: nowrap;
+  }
+
+  /* The bar's track is the row's whole width, so the bars compare by length. */
+  .metrics-store-top-product-track {
+    grid-column: 1 / -1;
+    display: block;
+    height: var(--space-2);
+    border-radius: var(--radius-pill);
+    background: var(--bg-muted);
+    overflow: hidden;
+  }
+
+  /* Revenue is drawn in the revenue chart's color. */
+  .metrics-store-top-product-bar {
+    display: block;
+    height: 100%;
+    border-radius: var(--radius-pill);
+    background: var(--chart-2);
+  }
+
+  /* Units are drawn in the orders chart's color. */
+  .metrics-store-top-products-units .metrics-store-top-product-bar {
+    background: var(--chart-1);
+  }
+}

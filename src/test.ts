@@ -314,7 +314,7 @@ test("metrics-store", () => {
 
     const page = new Overview({ data: load(request(JUNE), RES) }).toHtml();
 
-    equal(page.includes("<h1>Store metrics</h1>"), true);
+    equal(page.includes(">Store metrics</h1>"), true);
     equal(page.includes("May 22, 2026 to Jun 20, 2026, against the 30 days before."), true);
     equal(page.includes("$255"), true);
     equal(page.includes("+410.0% from the 30 days before"), true);
@@ -357,6 +357,11 @@ test("metrics-store", () => {
     equal(page.includes("No sales in these days."), true);
     equal(page.includes("Nothing is low."), true);
     equal(page.includes("Click a day"), false);
+
+    // With nothing before to compare with, each of the six changes is unknown and none is 0%.
+    equal(page.split("Change unknown against the 30 days before").length - 1, 6);
+    equal(page.includes("0.0%"), false);
+    equal(page.includes("0.0 pts"), false);
   });
 
   test("a year of ten thousand orders and twenty thousand lines adds up", () => {
@@ -431,16 +436,38 @@ test("chart templates", () => {
   });
 
   test("top products draws a bar for each product, or says there is none", () => {
+    const long = "Enamelled Cast Iron Round Dutch Oven With a Self Basting Lid";
+
     const products = [
-      { productId: "p1", productTitle: "Dutch Oven", units: 3, cents: 9000 },
+      { productId: "p1", productTitle: long, units: 4, cents: 9000 },
       { productId: "p2", productTitle: "Linen Apron", units: 3, cents: 3000 },
+      { productId: "p3", productTitle: "Oak Spoon", units: 0, cents: 0 },
     ];
 
-    const chart = new TopProducts({ products, productPath: "/products/" }).toHtml();
+    const byRevenue = new TopProducts({ products, productPath: "/products/" }).toHtml();
 
-    equal(chart.includes("Dutch Oven"), true);
-    equal(chart.includes("cursor: pointer"), true);
-    equal(new TopProducts({ products, by: "units" }).toHtml().includes("cursor: pointer"), false);
+    // A long name is written whole, the amount is whole dollars, and the name links to the product.
+    equal(byRevenue.includes(long), true);
+    equal(byRevenue.includes("$90"), true);
+    equal(byRevenue.includes("/products/p1"), true);
+
+    // The longest bar is the whole width, and each other bar is its share of it.
+    equal(byRevenue.includes("width: 100.00%"), true);
+    equal(byRevenue.includes("width: 33.33%"), true);
+    equal(byRevenue.includes("width: 0.00%"), true);
+
+    const byUnits = new TopProducts({ products, by: "units" }).toHtml();
+
+    equal(byUnits.includes("width: 75.00%"), true);
+    equal(byUnits.includes("<a"), false);
     equal(new TopProducts({ products: [] }).toHtml().includes("No sales in these days."), true);
+  });
+
+  test("top products that all sold nothing have no bar and no division by zero", () => {
+    const products = [{ productId: "p1", productTitle: "Oak Spoon", units: 0, cents: 0 }];
+    const list = new TopProducts({ products }).toHtml();
+
+    equal(list.includes("width: 0.00%"), true);
+    equal(list.includes("NaN"), false);
   });
 });

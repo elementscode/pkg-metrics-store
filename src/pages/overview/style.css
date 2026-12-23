@@ -22,6 +22,16 @@
     min-width: 0;
   }
 
+  /* A heading with its line, then a table. Two sections side by side share
+     their rows, so the tables start on one line when one section's text
+     wraps to a second line and the other's does not. */
+  .metrics-store-section {
+    display: grid;
+    grid-template-rows: subgrid;
+    grid-row: span 2;
+    row-gap: var(--space-4);
+  }
+
   /* The SKU under a variant's name in a table. */
   .metrics-store-sku {
     display: block;

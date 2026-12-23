@@ -63,7 +63,7 @@ Options, from the app's `config.jsoc`:
 |---|---|---|---|
 | `path` | `string` | `"/metrics"` | Where the app routes the overview page. The range switch links to it. |
 | `currency` | `string` | `"USD"` | The currency every amount is written in. |
-| `productPath` | `string` | `""` | The start of the link to a product's editor, such as `"/products/"`. The product's id is added to its end. Empty, a click on a product does nothing. |
+| `productPath` | `string` | `""` | The start of the link to a product's editor, such as `"/products/"`. The product's id is added to its end. Empty, a product's name is plain text. |
 | `orderDayPath` | `string` | `""` | The start of the link to one day's orders, such as `"/orders?day="`. The day is added to its end. Empty, a click on a day does nothing. |
 
 Hooks. Each may be async, and the package waits for it:
@@ -128,11 +128,16 @@ Pure functions, which take rows:
 | `@elements/metrics-store/templates/top-products` | `<TopProducts>` | `products: { productId: string; productTitle: string; units: number; cents: number }[]`, `by: "revenue" \| "units" = "revenue"`, `productPath: string = ""`, `currency: string = "USD"`, `label: string = "Top products"` |
 
 A click on a point or a bar of the first two opens `dayPath` with the point's
-day added to its end, or the point's own `href` when it has one. A click on a
-product opens `productPath` with the product's id added to its end. With no
-path, a click does nothing. `<TopProducts>` draws the products in the order
-given, so pass the highest first. The row types are `RevenuePoint`,
-`OrdersPoint` and `ProductTotal` in `@elements/metrics-store/models`.
+day added to its end, or the point's own `href` when it has one. With neither,
+a click does nothing.
+
+`<TopProducts>` is a list with one row for each product: the product's whole
+name, which wraps when it is long, its amount, and a bar whose length is the
+product's share of the largest amount in the list. With a `productPath` the
+name is a link to `productPath` with the product's id added to its end. With
+none the name is plain text. It draws the products in the order given, so pass
+the highest first. The row types are `RevenuePoint`, `OrdersPoint` and
+`ProductTotal` in `@elements/metrics-store/models`.
 
 ## Pages
 
@@ -145,6 +150,12 @@ months; anything else is 30 days) and `?end=2026-11-30`, the last day of the
 range (today when left out or not a day). 30 and 90 days are drawn by day, and
 12 months by month. A click on a month opens the page on the 30 days that end
 on that month's last day.
+
+The page's header is `PageHeader` from `@elements/ui` with the range switch in
+its actions. Each of the six numbers is written beside its change from the days
+before. A change that cannot be worked out, because the days before have
+nothing to compare with or a rate is missing, is written "Change unknown
+against the 30 days before" and never as 0%.
 
 ```ts
 // app/pages/metrics/index.ts

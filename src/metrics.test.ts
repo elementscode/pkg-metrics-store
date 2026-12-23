@@ -1,5 +1,6 @@
 import { test, equal } from "@elements/app";
 import { CARTS, FACTS, LINES, ORDERS, PREVIOUS, RANGE, STOCK } from "./fixtures";
+import { changeTone, pointChange, relativeChange } from "./format";
 import {
   addDays,
   addMonths,
@@ -227,6 +228,34 @@ test("changes", () => {
   test("a number that is missing on either side has no change", () => {
     equal(statOf(null, 5).change, null);
     equal(statOf(5, null).change, null);
+  });
+
+  test("a change is written as a percentage of the number before, with its sign", () => {
+    const before = "the 30 days before";
+
+    equal(relativeChange(statOf(13500, 12000), before), "+12.5% from the 30 days before");
+    equal(relativeChange(statOf(9000, 12000), before), "-25.0% from the 30 days before");
+    equal(relativeChange(statOf(12000, 12000), before), "0.0% from the 30 days before");
+    equal(pointChange(statOf(0.5, 0.42), before), "+8.0 pts from the 30 days before");
+    equal(changeTone(statOf(13500, 12000)), "good");
+    equal(changeTone(statOf(9000, 12000)), "bad");
+    equal(changeTone(statOf(12000, 12000)), "neutral");
+  });
+
+  test("a change that cannot be worked out is written as unknown, never as 0%", () => {
+    const before = "the 30 days before";
+    const unknown = "Change unknown against the 30 days before";
+
+    // Nothing before: no percentage of zero exists.
+    equal(relativeChange(statOf(13500, 0), before), unknown);
+    equal(relativeChange(statOf(0, 0), before), unknown);
+
+    // A number that is missing on either side.
+    equal(relativeChange(statOf(null, 12000), before), unknown);
+    equal(relativeChange(statOf(13500, null), before), unknown);
+    equal(pointChange(statOf(null, 0.42), before), unknown);
+    equal(pointChange(statOf(0.5, null), before), unknown);
+    equal(changeTone(statOf(null, 0.42)), "neutral");
   });
 });
 

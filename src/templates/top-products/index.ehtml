@@ -1,10 +1,8 @@
-import { redirect } from "@elements/app";
-import type { ChartConfig } from "@elements/ui/chart";
-import { BarChart } from "@elements/ui/chart-bar";
+import "./style.css";
 import { Empty } from "@elements/ui/empty";
 import { count, money } from "../../format";
 
-/** One bar of the chart: a product, the units it sold and the amounts of its lines in whole cents. */
+/** One row of the list: a product, its units sold and the amounts of its lines in whole cents. */
 export interface TopProduct {
   productId: string;
   productTitle: string;
@@ -12,53 +10,41 @@ export interface TopProduct {
   cents: number;
 }
 
-const BY_REVENUE: ChartConfig = {
-  amount: { label: "Revenue", color: "var(--chart-2)" },
-};
-
-const BY_UNITS: ChartConfig = {
-  amount: { label: "Units sold", color: "var(--chart-1)" },
-};
-
-/* The longest product name the axis writes in full. */
-const NAME_LENGTH = 18;
-
-function shortName(name: string): string {
-  return name.length > NAME_LENGTH ? `${name.slice(0, NAME_LENGTH - 1).trimEnd()}\u2026` : name;
+/* What a row measures: the product's units, or the amounts of its lines in whole cents. */
+function amountOf(product: TopProduct, by: string): number {
+  return by === "units" ? product.units : product.cents;
 }
 
-/* One bar: the product's name and its revenue in whole units, or its units. */
-function rows(products: TopProduct[], by: string) {
-  return products.map((each) => ({
-    product: each.productTitle,
-    amount: by === "units" ? each.units : each.cents / 100,
-  }));
+function written(product: TopProduct, by: string, currency: string): string {
+  return by === "units" ? count(product.units) : money(product.cents, currency);
 }
 
-function written(value: number, by: string, currency: string): string {
-  return by === "units" ? count(value) : money(value * 100, currency);
-}
+/* The largest amount of the list, which the longest bar stands for. */
+function largest(products: TopProduct[], by: string): number {
+  let most = 0;
 
-function open(product: TopProduct, productPath: string): void {
-  if (productPath !== "") {
-    redirect(`${productPath}${product.productId}`);
+  for (const each of products) {
+    most = Math.max(most, amountOf(each, by));
   }
+
+  return most;
 }
 
-/* Each bar has the same height, and a pointer when a click on it goes somewhere. */
-function sized(products: TopProduct[], productPath: string): string {
-  const height = `height: ${products.length * 2.25 + 1}rem`;
+/* A bar's width as a share of the longest bar. A product that sold nothing has no bar. */
+function barWidth(product: TopProduct, by: string, most: number): string {
+  const share = most > 0 ? Math.max(amountOf(product, by), 0) / most : 0;
 
-  return productPath === "" ? height : `${height}; cursor: pointer`;
+  return `width: ${(share * 100).toFixed(2)}%`;
 }
 
 /**
- * Products as horizontal bars, in the order of `products`: pass them the
+ * Products as a list of bars, in the order of `products`: pass them the
  * highest first. `by` picks what a bar measures: "revenue", the amounts of
- * the product's lines, or "units".
+ * the product's lines, or "units". Each row writes the product's whole
+ * name, which wraps when it is long, with its amount at the end.
  *
- * A click on a bar opens `productPath` with the product's id added to its
- * end. With no `productPath`, a click does nothing.
+ * With a `productPath`, a product's name is a link to `productPath` with
+ * the product's id added to its end. With none, the name is plain text.
  */
 <TopProducts (
   products: TopProduct[],
@@ -67,21 +53,35 @@ function sized(products: TopProduct[], productPath: string): string {
   currency: string = "USD",
   label: string = "Top products",
 )>
-  <Empty e:if={products.length === 0} variant="outline" class="flex-none"
-         title="No sales in these days." description="A product appears here when an order with it is paid." />
-
-  <BarChart
-    e:if={products.length > 0}
-    class="metrics-store-top-products"
-    data={rows(products, by)}
-    config={by === "units" ? BY_UNITS : BY_REVENUE}
-    x="product"
-    orientation="horizontal"
-    onItemClick={(index: number) => open(products[index], productPath)}
-    {label}
-    categoryAxis={{ size: 124, tickFormatter: (value: unknown) => shortName(String(value)) }}
-    labels={{ position: "right", formatter: (value: unknown) => written(Number(value), by, currency) }}
-    tooltip={{ formatter: (value: unknown) => written(Number(value), by, currency) }}
-    style={sized(products, productPath)}
+  <Empty
+    e:if={products.length === 0}
+    variant="outline"
+    class="flex-none"
+    title="No sales in these days."
+    description="A product appears here when an order with it is paid."
   />
+
+  <ol
+    e:if={products.length > 0}
+    class={["metrics-store-top-products", by === "units" && "metrics-store-top-products-units"]}
+    aria-label={label}
+  >
+    <li e:for={product of products} class="metrics-store-top-product">
+      <a
+        e:if={productPath !== ""}
+        class="metrics-store-top-product-name"
+        href={`${productPath}${product.productId}`}
+      >{product.productTitle}</a>
+      <span e:else class="metrics-store-top-product-name">{product.productTitle}</span>
+
+      <span class="metrics-store-top-product-amount">{written(product, by, currency)}</span>
+
+      <span class="metrics-store-top-product-track" aria-hidden="true">
+        <span
+          class="metrics-store-top-product-bar"
+          style={barWidth(product, by, largest(products, by))}
+        ></span>
+      </span>
+    </li>
+  </ol>
 </TopProducts>

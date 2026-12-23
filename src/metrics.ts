@@ -416,7 +416,10 @@ export function revenueByMonthOf(orders: OrderFact[], range: DayRange): MonthTot
   return monthsOf(revenueByDayOf(orders, range));
 }
 
-/* Products in order: the highest revenue or the most units first, then the other, then the name. */
+/*
+ * Products in order: the highest revenue or the most units first, then the
+ * other, then the name, then the id, so no two products share a place.
+ */
 function sortProducts(products: Iterable<ProductTotal>, by: TopBy): ProductTotal[] {
   const sorted = [...products];
 
@@ -424,7 +427,10 @@ function sortProducts(products: Iterable<ProductTotal>, by: TopBy): ProductTotal
     const first = by === TopBy.Revenue ? b.cents - a.cents : b.units - a.units;
     const second = by === TopBy.Revenue ? b.units - a.units : b.cents - a.cents;
 
-    return first || second || a.productTitle.localeCompare(b.productTitle);
+    return first
+      || second
+      || a.productTitle.localeCompare(b.productTitle)
+      || a.productId.localeCompare(b.productId);
   });
 
   return sorted;
@@ -488,7 +494,8 @@ function sellThroughFrom(variants: Map<string, VariantSold>, stock: StockFact[])
     return (b.rate ?? -1) - (a.rate ?? -1)
       || b.unitsSold - a.unitsSold
       || a.productTitle.localeCompare(b.productTitle)
-      || a.variantTitle.localeCompare(b.variantTitle);
+      || a.variantTitle.localeCompare(b.variantTitle)
+      || a.variantId.localeCompare(b.variantId);
   });
 
   return rows;
@@ -512,7 +519,8 @@ export function lowStockOf(stock: StockFact[]): StockFact[] {
   low.sort((a, b) => {
     return a.available - b.available
       || a.productTitle.localeCompare(b.productTitle)
-      || a.variantTitle.localeCompare(b.variantTitle);
+      || a.variantTitle.localeCompare(b.variantTitle)
+      || a.variantId.localeCompare(b.variantId);
   });
 
   return low;

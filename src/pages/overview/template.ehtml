@@ -5,6 +5,7 @@ import { ButtonLink } from "@elements/ui/button";
 import { ButtonGroup } from "@elements/ui/button-group";
 import { Card, CardContent } from "@elements/ui/card";
 import { Empty } from "@elements/ui/empty";
+import { PageHeader } from "@elements/ui/page-header";
 import { StatCard } from "@elements/ui/stat-card";
 import { Table, TableCell, TableHead } from "@elements/ui/table";
 import {
@@ -29,7 +30,10 @@ function lede(data: OverviewData): string {
   return `${dayName(data.days.fromDay)} to ${dayName(data.days.toDay)}, against ${data.before}.`;
 }
 
-/* The link to a variant's product, or "" when the page has no product path or the row names no product. */
+/*
+ * The link to a variant's product, or "" when the page has no product path
+ * or the row names no product.
+ */
 function productLink(data: OverviewData, productId: string | null | undefined): string {
   return data.productPath !== "" && productId ? `${data.productPath}${productId}` : "";
 }
@@ -48,12 +52,32 @@ function chartNote(data: OverviewData, what: string): string {
   return data.orderDayPath === "" ? what : `${what} Click a day to open its orders.`;
 }
 
+function averageOrderValue(data: OverviewData): string {
+  const cents = data.stats.averageOrderValue.value;
+
+  return cents === null ? "No orders" : moneyWithCents(cents, data.currency);
+}
+
+function conversion(data: OverviewData): string {
+  const rate = data.stats.conversion.value;
+
+  return rate === null ? "No carts" : percent(rate);
+}
+
 function conversionNote(data: OverviewData): string {
   if (data.totals.carts === 0) {
     return "No cart was started in these days";
   }
 
-  return `${count(data.totals.cartsOrdered)} of ${counted(data.totals.carts, "cart", "carts")} became an order`;
+  const all = counted(data.totals.carts, "cart", "carts");
+
+  return `${count(data.totals.cartsOrdered)} of ${all} became an order`;
+}
+
+function returningShare(data: OverviewData): string {
+  const rate = data.stats.returningShare.value;
+
+  return rate === null ? "No customers" : percent(rate);
 }
 
 function returningNote(data: OverviewData): string {
@@ -85,13 +109,8 @@ function lowStockNote(data: OverviewData): string {
   data: OverviewData,
 )>
   <div class="metrics-store stack is-xl">
-    <header class="cluster is-lg justify-between items-end">
-      <div class="stack is-xs">
-        <h1>Store metrics</h1>
-        <p class="lede">{lede(data)}</p>
-      </div>
-
-      <ButtonGroup label="Range">
+    <PageHeader label="Metrics" title="Store metrics" description={lede(data)}>
+      <ButtonGroup slot="actions" label="Range">
         <ButtonLink
           e:for={choice of data.choices}
           href={choice.href}
@@ -100,7 +119,7 @@ function lowStockNote(data: OverviewData): string {
           aria-current={choice.active ? "page" : undefined}
         >{choice.label}</ButtonLink>
       </ButtonGroup>
-    </header>
+    </PageHeader>
 
     <div class="metrics-store-stats">
       <StatCard
@@ -121,7 +140,7 @@ function lowStockNote(data: OverviewData): string {
 
       <StatCard
         label="Average order value"
-        value={data.stats.averageOrderValue.value === null ? "No orders" : moneyWithCents(data.stats.averageOrderValue.value, data.currency)}
+        value={averageOrderValue(data)}
         change={relativeChange(data.stats.averageOrderValue, data.before)}
         tone={changeTone(data.stats.averageOrderValue)}
         note="Revenue over orders"
@@ -137,7 +156,7 @@ function lowStockNote(data: OverviewData): string {
 
       <StatCard
         label="Conversion"
-        value={data.stats.conversion.value === null ? "No carts" : percent(data.stats.conversion.value)}
+        value={conversion(data)}
         change={pointChange(data.stats.conversion, data.before)}
         tone={changeTone(data.stats.conversion)}
         note={conversionNote(data)}
@@ -145,7 +164,7 @@ function lowStockNote(data: OverviewData): string {
 
       <StatCard
         label="Returning customers"
-        value={data.stats.returningShare.value === null ? "No customers" : percent(data.stats.returningShare.value)}
+        value={returningShare(data)}
         change={pointChange(data.stats.returningShare, data.before)}
         tone={changeTone(data.stats.returningShare)}
         note={returningNote(data)}
@@ -153,42 +172,73 @@ function lowStockNote(data: OverviewData): string {
     </div>
 
     <div class="metrics-store-panels">
-      <Card title={`Revenue by ${each(data)}`} description={chartNote(data, "Order totals less refunds.")}>
+      <Card
+        title={`Revenue by ${each(data)}`}
+        description={chartNote(data, "Order totals less refunds.")}
+      >
         <CardContent>
-          <RevenueChart points={data.revenue} dayPath={data.orderDayPath} currency={data.currency} label={`Revenue by ${each(data)}`} />
+          <RevenueChart
+            points={data.revenue}
+            dayPath={data.orderDayPath}
+            currency={data.currency}
+            label={`Revenue by ${each(data)}`}
+          />
         </CardContent>
       </Card>
 
       <Card title={`Orders by ${each(data)}`} description={chartNote(data, "Paid orders.")}>
         <CardContent>
-          <OrdersChart points={data.orders} dayPath={data.orderDayPath} label={`Orders by ${each(data)}`} />
+          <OrdersChart
+            points={data.orders}
+            dayPath={data.orderDayPath}
+            label={`Orders by ${each(data)}`}
+          />
         </CardContent>
       </Card>
     </div>
 
     <div class="metrics-store-panels">
-      <Card title="Top products by revenue" description="The amounts of each product's lines, before shipping, tax and refunds.">
+      <Card
+        title="Top products by revenue"
+        description="The amounts of each product's lines, before shipping, tax and refunds."
+      >
         <CardContent>
-          <TopProducts products={data.topByRevenue} by="revenue" productPath={data.productPath} currency={data.currency} label="Top products by revenue" />
+          <TopProducts
+            products={data.topByRevenue}
+            by="revenue"
+            productPath={data.productPath}
+            currency={data.currency}
+            label="Top products by revenue"
+          />
         </CardContent>
       </Card>
 
       <Card title="Top products by units" description="Units on the lines of paid orders.">
         <CardContent>
-          <TopProducts products={data.topByUnits} by="units" productPath={data.productPath} label="Top products by units" />
+          <TopProducts
+            products={data.topByUnits}
+            by="units"
+            productPath={data.productPath}
+            label="Top products by units"
+          />
         </CardContent>
       </Card>
     </div>
 
     <div class="metrics-store-panels">
-      <section class="stack is-md">
+      <section class="metrics-store-section">
         <div class="stack is-xs">
           <h2>Sell-through</h2>
           <p>Units sold in these days over units sold plus units on hand now.</p>
         </div>
 
-        <Empty e:if={data.sellThrough.length === 0} variant="outline" class="flex-none"
-               title="No stock and no sales yet." description="A variant appears here once it has stock or a sale." />
+        <Empty
+          e:if={data.sellThrough.length === 0}
+          variant="outline"
+          class="flex-none"
+          title="No stock and no sales yet."
+          description="A variant appears here once it has stock or a sale."
+        />
 
         <Table e:if={data.sellThrough.length > 0} label="Sell-through by variant">
           <table>
@@ -197,13 +247,16 @@ function lowStockNote(data: OverviewData): string {
                 <TableHead>Variant</TableHead>
                 <TableHead align="end">Sold</TableHead>
                 <TableHead align="end">On hand</TableHead>
-                <TableHead align="end">Sell-through</TableHead>
+                <TableHead align="end">Rate</TableHead>
               </tr>
             </thead>
             <tbody>
               <tr e:for={row of data.sellThrough}>
                 <TableCell wrap>
-                  <a e:if={productLink(data, row.productId) !== ""} href={productLink(data, row.productId)}>{variantName(row.productTitle, row.variantTitle)}</a>
+                  <a
+                    e:if={productLink(data, row.productId) !== ""}
+                    href={productLink(data, row.productId)}
+                  >{variantName(row.productTitle, row.variantTitle)}</a>
                   <span e:else>{variantName(row.productTitle, row.variantTitle)}</span>
                   <span e:if={row.sku !== ""} class="metrics-store-sku">{row.sku}</span>
                 </TableCell>
@@ -216,14 +269,19 @@ function lowStockNote(data: OverviewData): string {
         </Table>
       </section>
 
-      <section class="stack is-md">
+      <section class="metrics-store-section">
         <div class="stack is-xs">
           <h2>Low stock</h2>
           <p>{lowStockNote(data)}</p>
         </div>
 
-        <Empty e:if={data.lowStock.length === 0} variant="outline" class="flex-none"
-               title="Nothing is low." description="A variant appears here when what is available reaches its low stock level." />
+        <Empty
+          e:if={data.lowStock.length === 0}
+          variant="outline"
+          class="flex-none"
+          title="Nothing is low."
+          description="A variant appears here when what is available reaches its low stock level."
+        />
 
         <Table e:if={data.lowStock.length > 0} label="Low stock by variant">
           <table>
@@ -238,7 +296,10 @@ function lowStockNote(data: OverviewData): string {
             <tbody>
               <tr e:for={row of data.lowStock}>
                 <TableCell wrap>
-                  <a e:if={productLink(data, row.productId) !== ""} href={productLink(data, row.productId)}>{variantName(row.productTitle, row.variantTitle)}</a>
+                  <a
+                    e:if={productLink(data, row.productId) !== ""}
+                    href={productLink(data, row.productId)}
+                  >{variantName(row.productTitle, row.variantTitle)}</a>
                   <span e:else>{variantName(row.productTitle, row.variantTitle)}</span>
                   <span e:if={row.sku !== ""} class="metrics-store-sku">{row.sku}</span>
                 </TableCell>
