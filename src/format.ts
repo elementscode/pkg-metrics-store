@@ -14,7 +14,11 @@ export function money(cents: number | null, currency: string = "USD"): string {
   let formatter = whole.get(code);
 
   if (!formatter) {
-    formatter = new Intl.NumberFormat("en-US", { style: "currency", currency: code, maximumFractionDigits: 0 });
+    formatter = new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency: code,
+      maximumFractionDigits: 0,
+    });
     whole.set(code, formatter);
   }
 
@@ -48,7 +52,11 @@ export function compactMoney(amount: number, currency: string = "USD"): string {
   let formatter = compact.get(code);
 
   if (!formatter) {
-    formatter = new Intl.NumberFormat("en-US", { style: "currency", currency: code, notation: "compact" });
+    formatter = new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency: code,
+      notation: "compact",
+    });
     compact.set(code, formatter);
   }
 

@@ -50,7 +50,10 @@ export function storeFacts(range: DayRange): StoreFacts {
  *
  * @server
  */
-export function storeSummary(range: MetricsRange = MetricsRange.Days30, end: Day = today()): StoreSummary {
+export function storeSummary(
+  range: MetricsRange = MetricsRange.Days30,
+  end: Day = today(),
+): StoreSummary {
   const days = rangeOf(range, end);
 
   return summaryOf(storeFacts(days), days);

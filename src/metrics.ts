@@ -441,7 +441,12 @@ function sortProducts(products: Iterable<ProductTotal>, by: TopBy): ProductTotal
  * first. A product's revenue is the amounts of its lines: shipping, tax and
  * refunds are not in it. With a limit, at most that many.
  */
-export function topProductsOf(lines: LineFact[], range: DayRange, by: TopBy, limit?: number): ProductTotal[] {
+export function topProductsOf(
+  lines: LineFact[],
+  range: DayRange,
+  by: TopBy,
+  limit?: number,
+): ProductTotal[] {
   const read = readLines(lines, range, NO_DAYS, noTotals(), noTotals());
   const sorted = sortProducts(read.products.values(), by);
 
@@ -506,7 +511,11 @@ function sellThroughFrom(variants: Map<string, VariantSold>, stock: StockFact[])
  * over units sold plus units on hand now, from 0 to 1. The highest rate is
  * first. The rate is null for a variant with no sale and nothing on hand.
  */
-export function sellThroughOf(lines: LineFact[], stock: StockFact[], range: DayRange): SellThrough[] {
+export function sellThroughOf(
+  lines: LineFact[],
+  stock: StockFact[],
+  range: DayRange,
+): SellThrough[] {
   const read = readLines(lines, range, NO_DAYS, noTotals(), noTotals());
 
   return sellThroughFrom(read.variants, stock);

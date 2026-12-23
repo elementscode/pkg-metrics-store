@@ -11,7 +11,13 @@ export const RANGE: DayRange = { fromDay: "2026-06-11", toDay: "2026-06-20" };
 /** The ten days before RANGE. */
 export const PREVIOUS: DayRange = { fromDay: "2026-06-01", toDay: "2026-06-10" };
 
-function order(id: string, day: string, customerKey: string, totalCents: number, refundedCents: number = 0): OrderFact {
+function order(
+  id: string,
+  day: string,
+  customerKey: string,
+  totalCents: number,
+  refundedCents: number = 0,
+): OrderFact {
   return {
     id,
     day,
@@ -105,7 +111,15 @@ function stock(
   lowStockAt: number,
   productId?: string,
 ): StockFact {
-  const row: StockFact = { variantId, productTitle, variantTitle, sku: `SKU-${variantId}`, onHand, available, lowStockAt };
+  const row: StockFact = {
+    variantId,
+    productTitle,
+    variantTitle,
+    sku: `SKU-${variantId}`,
+    onHand,
+    available,
+    lowStockAt,
+  };
 
   if (productId !== undefined) {
     row.productId = productId;

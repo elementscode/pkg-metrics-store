@@ -120,7 +120,11 @@ function choicesOf(path: string, active: MetricsRange, end: Day | null): RangeCh
  * orderDayPath. A month opens this page on the 30 days that end on the
  * month's last day in the range.
  */
-function pointsOf(summary: StoreSummary, bucket: Bucket, path: string): { revenue: RevenuePoint[]; orders: OrdersPoint[] } {
+function pointsOf(
+  summary: StoreSummary,
+  bucket: Bucket,
+  path: string,
+): { revenue: RevenuePoint[]; orders: OrdersPoint[] } {
   const revenue: RevenuePoint[] = [];
   const orders: OrdersPoint[] = [];
 

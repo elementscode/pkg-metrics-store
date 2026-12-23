@@ -27,7 +27,10 @@ export interface MetricsStoreOptions {
   orderDayPath?: string;
 }
 
-/** Functions the app passes to the store metrics. Each may be async, and the package waits for it. */
+/**
+ * Functions the app passes to the store metrics. Each may be async, and the
+ * package waits for it.
+ */
 export interface MetricsStoreHooks {
   /**
    * Decides whether the current session may take an action. It is given
@@ -118,7 +121,8 @@ export async function settleAsync<T>(value: T | Promise<T>): Promise<T> {
 export function authorize(action: MetricsStoreAction): void {
   if (!hooks.authorize) {
     throw new ForbiddenError(
-      "@elements/metrics-store: pass an authorize function to metricsStore.configure() to allow access.",
+      "@elements/metrics-store: pass an authorize function to metricsStore.configure() " +
+        "to allow access.",
     );
   }
 
@@ -134,7 +138,9 @@ export function authorize(action: MetricsStoreAction): void {
  */
 export function orderRows(fromDay: Day, toDay: Day): OrderFact[] {
   if (!hooks.orders) {
-    throw new Error("@elements/metrics-store: pass an orders function to metricsStore.configure().");
+    throw new Error(
+      "@elements/metrics-store: pass an orders function to metricsStore.configure().",
+    );
   }
 
   return settle(hooks.orders(fromDay, toDay));

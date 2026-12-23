@@ -66,7 +66,10 @@ export interface CartFact {
 export interface StockFact {
   variantId: string;
 
-  /** The variant's product. With it and the productPath option, the variant's row links to the product. */
+  /**
+   * The variant's product. With it and the productPath option, the
+   * variant's row links to the product.
+   */
   productId?: string;
   productTitle: string;
   variantTitle: string;
@@ -184,7 +187,10 @@ export enum TopBy {
 export interface SellThrough {
   variantId: string;
 
-  /** The variant's product, from its stock row or else from its lines. Null when neither names one. */
+  /**
+   * The variant's product, from its stock row or else from its lines. Null
+   * when neither names one.
+   */
   productId: string | null;
   productTitle: string;
   variantTitle: string;
