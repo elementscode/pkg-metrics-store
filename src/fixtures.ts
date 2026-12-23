@@ -103,17 +103,25 @@ function stock(
   onHand: number,
   available: number,
   lowStockAt: number,
+  productId?: string,
 ): StockFact {
-  return { variantId, productTitle, variantTitle, sku: `SKU-${variantId}`, onHand, available, lowStockAt };
+  const row: StockFact = { variantId, productTitle, variantTitle, sku: `SKU-${variantId}`, onHand, available, lowStockAt };
+
+  if (productId !== undefined) {
+    row.productId = productId;
+  }
+
+  return row;
 }
 
 /*
  * The Oak Spoon, v4, has no stock row. The Old Kettle has no stock and no
- * sale. Three variants are at or below their low stock level.
+ * sale. Three variants are at or below their low stock level. The stock
+ * rows of the Dutch Oven name their product, and the others do not.
  */
 export const STOCK: StockFact[] = [
-  stock("v1", "Dutch Oven", "Moss", 3, 2, 5),
-  stock("v2", "Dutch Oven", "Clay", 0, 0, 5),
+  stock("v1", "Dutch Oven", "Moss", 3, 2, 5, "p1"),
+  stock("v2", "Dutch Oven", "Clay", 0, 0, 5, "p1"),
   stock("v3", "Linen Apron", "", 9, 9, 5),
   stock("v5", "Cast Trivet", "", 10, 10, 5),
   stock("v6", "Old Kettle", "", 0, 0, 0),

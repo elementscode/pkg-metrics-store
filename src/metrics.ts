@@ -228,6 +228,7 @@ function readOrders(
 
 /* What one variant sold in the range, with the names its lines carry. */
 interface VariantSold {
+  productId: string;
   productTitle: string;
   variantTitle: string;
   units: number;
@@ -275,6 +276,7 @@ function readLines(
 
       if (variant === undefined) {
         variants.set(line.variantId, {
+          productId: line.productId,
           productTitle: line.productTitle,
           variantTitle: line.variantTitle,
           units: line.quantity,
@@ -450,12 +452,14 @@ function sellThroughFrom(variants: Map<string, VariantSold>, stock: StockFact[])
   const stocked = new Set<string>();
 
   for (const each of stock) {
-    const unitsSold = variants.get(each.variantId)?.units ?? 0;
+    const sold = variants.get(each.variantId);
+    const unitsSold = sold?.units ?? 0;
     const onHand = Math.max(each.onHand, 0);
 
     stocked.add(each.variantId);
     rows.push({
       variantId: each.variantId,
+      productId: each.productId ?? sold?.productId ?? null,
       productTitle: each.productTitle,
       variantTitle: each.variantTitle,
       sku: each.sku,
@@ -469,6 +473,7 @@ function sellThroughFrom(variants: Map<string, VariantSold>, stock: StockFact[])
     if (!stocked.has(variantId)) {
       rows.push({
         variantId,
+        productId: sold.productId,
         productTitle: sold.productTitle,
         variantTitle: sold.variantTitle,
         sku: "",

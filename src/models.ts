@@ -65,6 +65,9 @@ export interface CartFact {
 /** The stock of one variant now, as the app's `stock` hook returns it. */
 export interface StockFact {
   variantId: string;
+
+  /** The variant's product. With it and the productPath option, the variant's row links to the product. */
+  productId?: string;
   productTitle: string;
   variantTitle: string;
   sku: string;
@@ -180,6 +183,9 @@ export enum TopBy {
 /** How much of a variant's stock sold in a range. */
 export interface SellThrough {
   variantId: string;
+
+  /** The variant's product, from its stock row or else from its lines. Null when neither names one. */
+  productId: string | null;
   productTitle: string;
   variantTitle: string;
   sku: string;

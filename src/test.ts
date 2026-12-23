@@ -326,6 +326,20 @@ test("metrics-store", () => {
     equal(page.includes("SKU-v2"), true);
     equal(page.includes("Sold out"), true);
     equal(page.includes("3 variants are at or below the low stock level."), true);
+
+    // A row whose product is known links to it, and the kettle's row, which names none, is plain text.
+    equal(page.includes("<a href='/products/p1'>Dutch Oven, Clay</a>"), true);
+    equal(page.includes("<a href='/products/p3'>Oak Spoon</a>"), true);
+    equal(page.includes("<span>Old Kettle</span>"), true);
+  });
+
+  test("with no productPath a row of the tables is plain text", () => {
+    configure({}, fixtureHooks());
+
+    const page = new Overview({ data: load(request(JUNE), RES) }).toHtml();
+
+    equal(page.includes("<span>Dutch Oven, Clay</span>"), true);
+    equal(page.includes("<a href='/products/"), false);
   });
 
   test("the overview page of a store with no rows says so", () => {

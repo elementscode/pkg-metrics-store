@@ -29,6 +29,11 @@ function lede(data: OverviewData): string {
   return `${dayName(data.days.fromDay)} to ${dayName(data.days.toDay)}, against ${data.before}.`;
 }
 
+/* The link to a variant's product, or "" when the page has no product path or the row names no product. */
+function productLink(data: OverviewData, productId: string | null | undefined): string {
+  return data.productPath !== "" && productId ? `${data.productPath}${productId}` : "";
+}
+
 /* What a point of the charts adds up, for a card's description. */
 function each(data: OverviewData): string {
   return data.bucket === Bucket.Month ? "month" : "day";
@@ -198,7 +203,8 @@ function lowStockNote(data: OverviewData): string {
             <tbody>
               <tr e:for={row of data.sellThrough}>
                 <TableCell wrap>
-                  {variantName(row.productTitle, row.variantTitle)}
+                  <a e:if={productLink(data, row.productId) !== ""} href={productLink(data, row.productId)}>{variantName(row.productTitle, row.variantTitle)}</a>
+                  <span e:else>{variantName(row.productTitle, row.variantTitle)}</span>
                   <span e:if={row.sku !== ""} class="metrics-store-sku">{row.sku}</span>
                 </TableCell>
                 <TableCell align="end">{count(row.unitsSold)}</TableCell>
@@ -232,7 +238,8 @@ function lowStockNote(data: OverviewData): string {
             <tbody>
               <tr e:for={row of data.lowStock}>
                 <TableCell wrap>
-                  {variantName(row.productTitle, row.variantTitle)}
+                  <a e:if={productLink(data, row.productId) !== ""} href={productLink(data, row.productId)}>{variantName(row.productTitle, row.variantTitle)}</a>
+                  <span e:else>{variantName(row.productTitle, row.variantTitle)}</span>
                   <span e:if={row.sku !== ""} class="metrics-store-sku">{row.sku}</span>
                 </TableCell>
                 <TableCell align="end">

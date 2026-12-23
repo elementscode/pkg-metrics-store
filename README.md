@@ -74,7 +74,7 @@ Hooks. Each may be async, and the package waits for it:
 | `orders` | `(fromDay: string, toDay: string) => OrderFact[] \| Promise<OrderFact[]>` | The paid orders whose paid day is in the days given: `{ id, day, customerKey, totalCents, subtotalCents, shippingCents, taxCents, refundedCents }`. |
 | `lines` | `(fromDay: string, toDay: string) => LineFact[] \| Promise<LineFact[]>` | The lines of those orders: `{ orderId, day, variantId, productId, productTitle, variantTitle, quantity, amountCents }`. |
 | `carts` | `(fromDay: string, toDay: string) => CartFact[] \| Promise<CartFact[]>` | One row a day: `{ day, carts, ordered }`. |
-| `stock` | `() => StockFact[] \| Promise<StockFact[]>` | Every variant now: `{ variantId, productTitle, variantTitle, sku, onHand, available, lowStockAt }`. |
+| `stock` | `() => StockFact[] \| Promise<StockFact[]>` | Every variant now: `{ variantId, productId?, productTitle, variantTitle, sku, onHand, available, lowStockAt }`. With `productId` and the `productPath` option, the variant's row in the sell-through and low stock tables links to the product. |
 
 The page calls each hook once. It asks for the orders from `FIRST_DAY`
 (`"1970-01-01"`) to the last day of the range, because a returning customer is
@@ -112,7 +112,7 @@ Pure functions, which take rows:
 | `revenueByDayOf(orders, range)` | `DayTotal[]`: `{ day, cents, orders }` for every day of the range. |
 | `revenueByMonthOf(orders, range)` | `MonthTotal[]`: `{ month, fromDay, toDay, cents, orders }` for every month the range touches. |
 | `topProductsOf(lines, range, by: TopBy, limit?)` | `ProductTotal[]`: `{ productId, productTitle, units, cents }`, the highest first. |
-| `sellThroughOf(lines, stock, range)` | `SellThrough[]`: `{ variantId, productTitle, variantTitle, sku, unitsSold, onHand, rate }`, the highest rate first. |
+| `sellThroughOf(lines, stock, range)` | `SellThrough[]`: `{ variantId, productId, productTitle, variantTitle, sku, unitsSold, onHand, rate }`, the highest rate first. |
 | `lowStockOf(stock)` | `StockFact[]`: the low variants, the fewest available first. |
 | `statOf(value, previous)` | `Stat`: `{ value, previous, change }`. |
 | `statsOf(totals, previousTotals)` | `StoreStats`: the six headline numbers as `Stat`s. |

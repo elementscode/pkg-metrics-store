@@ -186,6 +186,7 @@ test("products and stock", () => {
     // The Oak Spoon sold 5 and has no stock row.
     equal(rows[0], {
       variantId: "v4",
+      productId: "p3",
       productTitle: "Oak Spoon",
       variantTitle: "",
       sku: "",
@@ -197,6 +198,11 @@ test("products and stock", () => {
     // The Linen Apron sold 3 and 9 are on hand.
     equal(rows[2].rate, 0.25);
     equal(rows[2].sku, "SKU-v3");
+
+    // The apron's stock row names no product, so its lines do. The trivet has neither.
+    equal(rows[2].productId, "p2");
+    equal(rows[1].productId, "p1");
+    equal(rows[4].productId, null);
 
     // The Dutch Oven in Moss sold 1 and 3 are on hand.
     equal(rows[3].rate, 0.25);
