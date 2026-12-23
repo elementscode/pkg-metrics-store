@@ -22,7 +22,7 @@ const JUNE = { range: "30", end: "2026-06-20" };
 /* The four data hooks over the fixtures, with every call written down. */
 function fixtureHooks(calls: string[] = []): MetricsStoreHooks {
   return {
-    authorize: () => {},
+    authorize: () => true,
     orders: (fromDay, toDay) => {
       calls.push(`orders ${fromDay} ${toDay}`);
 
@@ -112,12 +112,63 @@ test("metrics-store", () => {
     equal(calls, []);
   });
 
+  test("a hook that returns nothing is refused before any row is read", async () => {
+    const calls: string[] = [];
+
+    // A hook written for the old rule: it checks nothing and returns nothing.
+    configure({}, { ...fixtureHooks(calls), authorize: (() => {}) as unknown as () => boolean });
+
+    const error = await thrown(() => load(request(JUNE), RES));
+
+    equal(error instanceof ForbiddenError, true);
+    equal(error?.message.includes("did not return true"), true);
+    equal(calls, []);
+  });
+
+  test("an async hook that returns true is allowed", async () => {
+    const calls: string[] = [];
+
+    configure({}, {
+      ...fixtureHooks(calls),
+      authorize: async () => {
+        await Promise.resolve();
+
+        return true;
+      },
+    });
+
+    const data = await load(request(JUNE), RES);
+
+    equal(data.stats.orders.value, 6);
+    equal(calls.length, 4);
+  });
+
+  test("an async hook that returns false is refused before any row is read", async () => {
+    const calls: string[] = [];
+
+    configure({}, {
+      ...fixtureHooks(calls),
+      authorize: async () => {
+        await Promise.resolve();
+
+        return false;
+      },
+    });
+
+    const error = await thrown(() => load(request(JUNE), RES));
+
+    equal(error instanceof ForbiddenError, true);
+    equal(calls, []);
+  });
+
   test("the rows of async hooks are waited for", async () => {
     const hooks = fixtureHooks();
 
     configure({}, {
       authorize: async () => {
         await Promise.resolve();
+
+        return true;
       },
       orders: async (fromDay, toDay) => hooks.orders!(fromDay, toDay),
       lines: async (fromDay, toDay) => hooks.lines!(fromDay, toDay),
@@ -278,7 +329,7 @@ test("metrics-store", () => {
   });
 
   test("the overview page of a store with no rows says so", () => {
-    configure({}, { authorize: () => {}, orders: () => [], lines: () => [], carts: () => [], stock: () => [] });
+    configure({}, { authorize: () => true, orders: () => [], lines: () => [], carts: () => [], stock: () => [] });
 
     const page = new Overview({ data: load(request(), RES) }).toHtml();
 
@@ -322,7 +373,7 @@ test("metrics-store", () => {
       }
     }
 
-    configure({}, { authorize: () => {}, orders: () => orders, lines: () => lines, carts: () => [], stock: () => [] });
+    configure({}, { authorize: () => true, orders: () => orders, lines: () => lines, carts: () => [], stock: () => [] });
 
     const data = load(request({ range: "365", end: "2026-12-31" }), RES);
 

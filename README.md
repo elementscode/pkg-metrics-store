@@ -44,7 +44,11 @@ metricsStore.configure(config.metricsStore, {
     switch (action) {
       case metricsStore.MetricsStoreAction.Read:
         requireStaff();
+
+        return true;
     }
+
+    return false;
   },
   orders: (fromDay, toDay) => paidOrders(fromDay, toDay),
   lines: (fromDay, toDay) => paidLines(fromDay, toDay),
@@ -66,7 +70,7 @@ Hooks. Each may be async, and the package waits for it:
 
 | Hook | Type | What it does |
 |---|---|---|
-| `authorize` | `(action: MetricsStoreAction) => unknown` | Throws to refuse. With none passed, the page refuses with a `ForbiddenError`. |
+| `authorize` | `(action: MetricsStoreAction) => boolean \| Promise<boolean>` | Returns `true` to allow the action. Anything else refuses with a `ForbiddenError`: `false`, no return value, or no hook passed. An error the hook throws itself, such as an `AuthError` that sends a signed-out person to sign in, is passed on unchanged. |
 | `orders` | `(fromDay: string, toDay: string) => OrderFact[] \| Promise<OrderFact[]>` | The paid orders whose paid day is in the days given: `{ id, day, customerKey, totalCents, subtotalCents, shippingCents, taxCents, refundedCents }`. |
 | `lines` | `(fromDay: string, toDay: string) => LineFact[] \| Promise<LineFact[]>` | The lines of those orders: `{ orderId, day, variantId, productId, productTitle, variantTitle, quantity, amountCents }`. |
 | `carts` | `(fromDay: string, toDay: string) => CartFact[] \| Promise<CartFact[]>` | One row a day: `{ day, carts, ordered }`. |

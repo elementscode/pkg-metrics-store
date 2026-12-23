@@ -31,11 +31,13 @@ export interface MetricsStoreOptions {
 export interface MetricsStoreHooks {
   /**
    * Decides whether the current session may take an action. It is given
-   * the action and throws to refuse. The overview page's load calls it
-   * first with `MetricsStoreAction.Read`. With no `authorize` passed, it
-   * refuses.
+   * the action and returns true to allow it. Anything else refuses: false,
+   * no return value, or no `authorize` passed. It may throw an error of
+   * its own, such as an AuthError that sends a signed-out person to sign
+   * in, and that error is passed on unchanged. The overview page's load
+   * calls it first with `MetricsStoreAction.Read`.
    */
-  authorize?: (action: MetricsStoreAction) => unknown;
+  authorize?: (action: MetricsStoreAction) => boolean | Promise<boolean>;
 
   /**
    * Returns the paid orders whose paid day is from fromDay to toDay, both
@@ -105,9 +107,11 @@ export async function settleAsync<T>(value: T | Promise<T>): Promise<T> {
 }
 
 /**
- * Throws unless the app's `authorize` hook allows the current session to
- * take the action. The hook's answer is waited for, so a hook that reads
- * the user's roles from the database refuses before anything is loaded.
+ * Throws a ForbiddenError unless the app's `authorize` hook returns true
+ * for the action. The package decides: a hook that returns false or
+ * nothing refuses, and so does no hook. The hook's answer is waited for,
+ * so a hook that reads the user's roles from the database refuses before
+ * anything is loaded. An error the hook throws is passed on unchanged.
  *
  * @server
  */
@@ -118,7 +122,11 @@ export function authorize(action: MetricsStoreAction): void {
     );
   }
 
-  settle(hooks.authorize(action));
+  if (settle(hooks.authorize(action)) !== true) {
+    throw new ForbiddenError(
+      "@elements/metrics-store: the authorize function did not return true, so access is refused.",
+    );
+  }
 }
 
 /**
