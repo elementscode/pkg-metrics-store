@@ -1,0 +1,377 @@
+import { ForbiddenError, Request, Response, test, equal } from "@elements/app";
+import { configure, MetricsStoreHooks } from "./configure";
+import { CARTS, LINES, ORDERS, STOCK } from "./fixtures";
+import { Bucket, LineFact, MetricsRange, MetricsStoreAction, OrderFact } from "./models";
+import load from "./pages/overview";
+import { Overview } from "./pages/overview/template";
+import { FIRST_DAY, storeSummary, today } from "./services";
+import { OrdersChart } from "./templates/orders-chart";
+import { RevenueChart } from "./templates/revenue-chart";
+import { TopProducts } from "./templates/top-products";
+
+const RES = {} as Response;
+
+/* A request with a query and nothing else, which is all the overview's load reads. */
+function request(query: Record<string, string> = {}): Request {
+  return { params: {}, query } as unknown as Request;
+}
+
+/* The 30 days that end on the last day of the fixtures' range. */
+const JUNE = { range: "30", end: "2026-06-20" };
+
+/* The four data hooks over the fixtures, with every call written down. */
+function fixtureHooks(calls: string[] = []): MetricsStoreHooks {
+  return {
+    authorize: () => {},
+    orders: (fromDay, toDay) => {
+      calls.push(`orders ${fromDay} ${toDay}`);
+
+      return ORDERS.filter((each) => each.day >= fromDay && each.day <= toDay);
+    },
+    lines: (fromDay, toDay) => {
+      calls.push(`lines ${fromDay} ${toDay}`);
+
+      return LINES.filter((each) => each.day >= fromDay && each.day <= toDay);
+    },
+    carts: (fromDay, toDay) => {
+      calls.push(`carts ${fromDay} ${toDay}`);
+
+      return CARTS.filter((each) => each.day >= fromDay && each.day <= toDay);
+    },
+    stock: () => {
+      calls.push("stock");
+
+      return STOCK;
+    },
+  };
+}
+
+/** What the call throws, or null when it throws nothing. */
+async function thrown(call: () => unknown): Promise<Error | null> {
+  try {
+    await call();
+  } catch (error) {
+    return error as Error;
+  }
+
+  return null;
+}
+
+/* The tests are nested in one block so they run one after another: they
+   share the hooks that configure() sets. */
+test("metrics-store", () => {
+  test("the overview's load refuses with a ForbiddenError when the app passed no authorize hook", async () => {
+    const calls: string[] = [];
+
+    configure({}, { ...fixtureHooks(calls), authorize: undefined });
+
+    const error = await thrown(() => load(request(), RES));
+
+    equal(error instanceof ForbiddenError, true);
+    equal(error?.message.includes("pass an authorize function"), true);
+    equal(calls, []);
+  });
+
+  test("the overview's load passes MetricsStoreAction.Read and stops when the hook throws", async () => {
+    const asked: MetricsStoreAction[] = [];
+    const calls: string[] = [];
+
+    configure({}, {
+      ...fixtureHooks(calls),
+      authorize: (action) => {
+        asked.push(action);
+
+        throw new ForbiddenError("refused");
+      },
+    });
+
+    const error = await thrown(() => load(request(), RES));
+
+    equal(error?.message, "refused");
+    equal(asked, [MetricsStoreAction.Read]);
+    equal(calls, []);
+  });
+
+  test("an async authorize hook that refuses stops the load before any row is read", async () => {
+    const calls: string[] = [];
+
+    // A hook that reads the user's roles from the database answers late.
+    configure({}, {
+      ...fixtureHooks(calls),
+      authorize: async () => {
+        await Promise.resolve();
+
+        throw new ForbiddenError("no");
+      },
+    });
+
+    const error = await thrown(() => load(request(JUNE), RES));
+
+    equal(error instanceof ForbiddenError, true);
+    equal(error?.message, "no");
+    equal(calls, []);
+  });
+
+  test("the rows of async hooks are waited for", async () => {
+    const hooks = fixtureHooks();
+
+    configure({}, {
+      authorize: async () => {
+        await Promise.resolve();
+      },
+      orders: async (fromDay, toDay) => hooks.orders!(fromDay, toDay),
+      lines: async (fromDay, toDay) => hooks.lines!(fromDay, toDay),
+      carts: async (fromDay, toDay) => hooks.carts!(fromDay, toDay),
+      stock: async () => STOCK,
+    });
+
+    const data = await load(request(JUNE), RES);
+
+    equal(data.stats.revenue.value, 25500);
+    equal(data.stats.unitsSold.value, 14);
+    equal(data.stats.conversion.value, 0.375);
+    equal(data.lowStockCount, 3);
+  });
+
+  test("an async data hook that rejects fails the load with its error", async () => {
+    configure({}, {
+      ...fixtureHooks(),
+      lines: async () => {
+        await Promise.resolve();
+
+        throw new Error("the lines could not be read");
+      },
+    });
+
+    const error = await thrown(() => load(request(JUNE), RES));
+
+    equal(error?.message, "the lines could not be read");
+  });
+
+  test("a data hook that was not passed is named", async () => {
+    const all = fixtureHooks();
+
+    configure({}, { ...all, orders: undefined });
+    equal((await thrown(() => storeSummary()))?.message.includes("pass an orders function"), true);
+
+    configure({}, { ...all, lines: undefined });
+    equal((await thrown(() => storeSummary()))?.message.includes("pass a lines function"), true);
+
+    configure({}, { ...all, carts: undefined });
+    equal((await thrown(() => storeSummary()))?.message.includes("pass a carts function"), true);
+
+    configure({}, { ...all, stock: undefined });
+    equal((await thrown(() => storeSummary()))?.message.includes("pass a stock function"), true);
+  });
+
+  test("each hook is called once, the orders from the first day and the rest from the range before", () => {
+    const calls: string[] = [];
+
+    configure({}, fixtureHooks(calls));
+    load(request(JUNE), RES);
+
+    equal(calls, [
+      `orders ${FIRST_DAY} 2026-06-20`,
+      "lines 2026-04-22 2026-06-20",
+      "carts 2026-04-22 2026-06-20",
+      "stock",
+    ]);
+  });
+
+  test("storeSummary works out a range that ends on a day", () => {
+    configure({}, fixtureHooks());
+
+    const summary = storeSummary(MetricsRange.Days30, "2026-06-20");
+
+    equal(summary.range, { fromDay: "2026-05-22", toDay: "2026-06-20" });
+    equal(summary.previous, { fromDay: "2026-04-22", toDay: "2026-05-21" });
+    equal(summary.stats.revenue, { value: 25500, previous: 5000, change: 20500 });
+    equal(summary.stats.orders, { value: 6, previous: 1, change: 5 });
+
+    // Ann ordered before the range and Dan twice in it. Bob and Cat are new.
+    equal(summary.stats.returningShare, { value: 0.5, previous: 0, change: 0.5 });
+  });
+
+  test("the overview's load reads the range and the last day from the query", () => {
+    configure({ path: "/numbers", productPath: "/products/", orderDayPath: "/orders?day=" }, fixtureHooks());
+
+    const data = load(request(JUNE), RES);
+
+    equal(data.title, "Store metrics");
+    equal(data.range, MetricsRange.Days30);
+    equal(data.days, { fromDay: "2026-05-22", toDay: "2026-06-20" });
+    equal(data.before, "the 30 days before");
+    equal(data.bucket, Bucket.Day);
+    equal(data.revenue.length, 30);
+    equal(data.revenue[29], { label: "Jun 20", day: "2026-06-20", cents: 7500 });
+    equal(data.orders[20], { label: "Jun 11", day: "2026-06-11", orders: 2 });
+    equal(data.choices.map((each) => each.href), [
+      "/numbers?range=30&end=2026-06-20",
+      "/numbers?range=90&end=2026-06-20",
+      "/numbers?range=365&end=2026-06-20",
+    ]);
+    equal(data.choices.map((each) => each.active), [true, false, false]);
+    equal(data.topByRevenue[0].productId, "p1");
+
+    // The Dutch Oven and the Oak Spoon each sold 5 units, and the oven for more.
+    equal(data.topByUnits.map((each) => each.productId), ["p1", "p3", "p2"]);
+    equal(data.lowStock.map((each) => each.variantId), ["v2", "v6", "v1"]);
+
+    // The kettle has no sale and no stock, so it has no sell-through.
+    equal(data.sellThrough.map((each) => each.variantId), ["v4", "v2", "v1", "v3", "v5"]);
+  });
+
+  test("a range or a last day that is not one falls back to 30 days ending today", () => {
+    configure({}, fixtureHooks());
+
+    const data = load(request({ range: "7", end: "2026-02-30" }), RES);
+
+    equal(data.range, MetricsRange.Days30);
+    equal(data.days.toDay, today());
+    equal(data.choices[1].href, "/metrics?range=90");
+  });
+
+  test("12 months are drawn by month, and a month opens its last 30 days", () => {
+    configure({}, fixtureHooks());
+
+    const data = load(request({ range: "365", end: "2026-06-20" }), RES);
+
+    equal(data.range, MetricsRange.Months12);
+    equal(data.bucket, Bucket.Month);
+    equal(data.days, { fromDay: "2025-07-01", toDay: "2026-06-20" });
+    equal(data.revenue.length, 12);
+    equal(data.revenue[10], {
+      label: "May 26",
+      day: "2026-05-01",
+      cents: 5000,
+      href: "/metrics?range=30&end=2026-05-31",
+    });
+    equal(data.orders[11], {
+      label: "Jun 26",
+      day: "2026-06-01",
+      orders: 6,
+      href: "/metrics?range=30&end=2026-06-20",
+    });
+  });
+
+  test("the overview page writes each number, its change and the tables", () => {
+    configure({ productPath: "/products/", orderDayPath: "/orders?day=" }, fixtureHooks());
+
+    const page = new Overview({ data: load(request(JUNE), RES) }).toHtml();
+
+    equal(page.includes("<h1>Store metrics</h1>"), true);
+    equal(page.includes("May 22, 2026 to Jun 20, 2026, against the 30 days before."), true);
+    equal(page.includes("$255"), true);
+    equal(page.includes("+410.0% from the 30 days before"), true);
+    equal(page.includes("$42.50"), true);
+    equal(page.includes("37.5%"), true);
+    equal(page.includes("15 of 40 carts became an order"), true);
+    equal(page.includes("50.0%"), true);
+    equal(page.includes("+50.0 pts from the 30 days before"), true);
+    equal(page.includes("2 of 4 customers had ordered before"), true);
+    equal(page.includes("/metrics?range=90&amp;end=2026-06-20"), true);
+    equal(page.includes("Click a day to open its orders."), true);
+    equal(page.includes("Dutch Oven, Clay"), true);
+    equal(page.includes("SKU-v2"), true);
+    equal(page.includes("Sold out"), true);
+    equal(page.includes("3 variants are at or below the low stock level."), true);
+  });
+
+  test("the overview page of a store with no rows says so", () => {
+    configure({}, { authorize: () => {}, orders: () => [], lines: () => [], carts: () => [], stock: () => [] });
+
+    const page = new Overview({ data: load(request(), RES) }).toHtml();
+
+    equal(page.includes("No orders"), true);
+    equal(page.includes("No carts"), true);
+    equal(page.includes("No customers"), true);
+    equal(page.includes("No sales in these days."), true);
+    equal(page.includes("Nothing is low."), true);
+    equal(page.includes("Click a day"), false);
+  });
+
+  test("a year of ten thousand orders and twenty thousand lines adds up", () => {
+    const orders: OrderFact[] = [];
+    const lines: LineFact[] = [];
+
+    for (let index = 0; index < 10000; index += 1) {
+      const day = new Date(Date.UTC(2026, 0, 1 + (index % 365))).toISOString().slice(0, 10);
+
+      orders.push({
+        id: `o${index}`,
+        day,
+        customerKey: `c${index % 4000}@example.com`,
+        totalCents: 5000,
+        subtotalCents: 5000,
+        shippingCents: 0,
+        taxCents: 0,
+        refundedCents: 0,
+      });
+
+      for (let each = 0; each < 2; each += 1) {
+        lines.push({
+          orderId: `o${index}`,
+          day,
+          variantId: `v${(index + each) % 300}`,
+          productId: `p${(index + each) % 60}`,
+          productTitle: `Product ${(index + each) % 60}`,
+          variantTitle: "",
+          quantity: 1,
+          amountCents: 2500,
+        });
+      }
+    }
+
+    configure({}, { authorize: () => {}, orders: () => orders, lines: () => lines, carts: () => [], stock: () => [] });
+
+    const data = load(request({ range: "365", end: "2026-12-31" }), RES);
+
+    equal(data.stats.orders.value, 10000);
+    equal(data.stats.revenue.value, 50000000);
+    equal(data.stats.unitsSold.value, 20000);
+    equal(data.revenue.length, 12);
+    equal(data.topByRevenue.length, 8);
+  });
+});
+
+test("chart templates", () => {
+  const points = [
+    { label: "Dec 1", day: "2026-12-01", cents: 120000 },
+    { label: "Dec 2", day: "2026-12-02", cents: 90000 },
+  ];
+
+  const bars = [
+    { label: "Dec 1", day: "2026-12-01", orders: 12 },
+    { label: "Dec 2", day: "2026-12-02", orders: 9 },
+  ];
+
+  test("a chart with a dayPath or a point with an href shows a pointer", () => {
+    equal(new RevenueChart({ points }).toHtml().includes("cursor: pointer"), false);
+    equal(new RevenueChart({ points, dayPath: "/orders?day=" }).toHtml().includes("cursor: pointer"), true);
+    equal(new OrdersChart({ points: bars }).toHtml().includes("cursor: pointer"), false);
+    equal(new OrdersChart({ points: bars, dayPath: "/orders?day=" }).toHtml().includes("cursor: pointer"), true);
+
+    const linked = [{ ...bars[0], href: "/orders?day=2026-12-01" }];
+
+    equal(new OrdersChart({ points: linked }).toHtml().includes("cursor: pointer"), true);
+  });
+
+  test("the revenue chart names its points and the orders chart its bars", () => {
+    equal(new RevenueChart({ points }).toHtml().includes("Dec 1"), true);
+    equal(new OrdersChart({ points: bars }).toHtml().includes("Dec 2"), true);
+  });
+
+  test("top products draws a bar for each product, or says there is none", () => {
+    const products = [
+      { productId: "p1", productTitle: "Dutch Oven", units: 3, cents: 9000 },
+      { productId: "p2", productTitle: "Linen Apron", units: 3, cents: 3000 },
+    ];
+
+    const chart = new TopProducts({ products, productPath: "/products/" }).toHtml();
+
+    equal(chart.includes("Dutch Oven"), true);
+    equal(chart.includes("cursor: pointer"), true);
+    equal(new TopProducts({ products, by: "units" }).toHtml().includes("cursor: pointer"), false);
+    equal(new TopProducts({ products: [] }).toHtml().includes("No sales in these days."), true);
+  });
+});

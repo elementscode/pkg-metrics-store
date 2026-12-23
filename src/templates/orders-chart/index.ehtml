@@ -1,0 +1,63 @@
+import { redirect } from "@elements/app";
+import type { ChartConfig } from "@elements/ui/chart";
+import { BarChart } from "@elements/ui/chart-bar";
+import { count } from "../../format";
+import type { OrdersPoint } from "../../models";
+
+const CONFIG: ChartConfig = {
+  orders: { label: "Orders", color: "var(--chart-1)" },
+};
+
+function rows(points: OrdersPoint[]) {
+  return points.map((each) => ({ label: each.label, orders: each.orders }));
+}
+
+/* Where a click on a bar goes: its own href, or dayPath and its day. "" goes nowhere. */
+function linkOf(point: OrdersPoint, dayPath: string): string {
+  if (point.href !== undefined) {
+    return point.href;
+  }
+
+  return dayPath === "" ? "" : `${dayPath}${point.day}`;
+}
+
+function open(point: OrdersPoint, dayPath: string): void {
+  const href = linkOf(point, dayPath);
+
+  if (href !== "") {
+    redirect(href);
+  }
+}
+
+/* The chart shows a pointer when a click on a bar goes somewhere. */
+function sized(points: OrdersPoint[], dayPath: string): string {
+  const linked = points.some((each) => linkOf(each, dayPath) !== "");
+
+  return linked ? "height: 16rem; cursor: pointer" : "height: 16rem";
+}
+
+/**
+ * Paid orders bar by bar: a day or a month each. `points` are plain rows
+ * with the label the axis shows, the day and the number of orders.
+ *
+ * A click on a bar opens `dayPath` with the bar's day, "2026-12-01", added
+ * to its end, or the bar's own `href` when it has one. With neither, a
+ * click does nothing.
+ */
+<OrdersChart (
+  points: OrdersPoint[],
+  dayPath: string = "",
+  label: string = "Orders",
+)>
+  <BarChart
+    class="metrics-store-orders-chart"
+    data={rows(points)}
+    config={CONFIG}
+    x="label"
+    onItemClick={(index: number) => open(points[index], dayPath)}
+    {label}
+    valueAxis={{ allowDecimals: false, tickFormatter: (value: number) => count(value) }}
+    tooltip={{ formatter: (value: unknown) => count(Number(value)) }}
+    style={sized(points, dayPath)}
+  />
+</OrdersChart>

@@ -1,0 +1,66 @@
+import { redirect } from "@elements/app";
+import type { ChartConfig } from "@elements/ui/chart";
+import { AreaChart } from "@elements/ui/chart-area";
+import { compactMoney, money } from "../../format";
+import type { RevenuePoint } from "../../models";
+
+const CONFIG: ChartConfig = {
+  revenue: { label: "Revenue", color: "var(--chart-2)" },
+};
+
+/* One point of the chart, in whole units of the currency. */
+function rows(points: RevenuePoint[]) {
+  return points.map((each) => ({ label: each.label, revenue: each.cents / 100 }));
+}
+
+/* Where a click on a point goes: its own href, or dayPath and its day. "" goes nowhere. */
+function linkOf(point: RevenuePoint, dayPath: string): string {
+  if (point.href !== undefined) {
+    return point.href;
+  }
+
+  return dayPath === "" ? "" : `${dayPath}${point.day}`;
+}
+
+function open(point: RevenuePoint, dayPath: string): void {
+  const href = linkOf(point, dayPath);
+
+  if (href !== "") {
+    redirect(href);
+  }
+}
+
+/* The chart shows a pointer when a click on a point goes somewhere. */
+function sized(points: RevenuePoint[], dayPath: string): string {
+  const linked = points.some((each) => linkOf(each, dayPath) !== "");
+
+  return linked ? "height: 16rem; cursor: pointer" : "height: 16rem";
+}
+
+/**
+ * Revenue point by point: a day or a month each. `points` are plain rows
+ * with the label the axis shows, the day and the revenue in whole cents.
+ *
+ * A click on a point opens `dayPath` with the point's day, "2026-12-01",
+ * added to its end, or the point's own `href` when it has one. With
+ * neither, a click does nothing.
+ */
+<RevenueChart (
+  points: RevenuePoint[],
+  dayPath: string = "",
+  currency: string = "USD",
+  label: string = "Revenue",
+)>
+  <AreaChart
+    class="metrics-store-revenue-chart"
+    data={rows(points)}
+    config={CONFIG}
+    x="label"
+    onItemClick={(index: number) => open(points[index], dayPath)}
+    fill="gradient"
+    {label}
+    valueAxis={{ tickFormatter: (value: number) => compactMoney(value, currency) }}
+    tooltip={{ formatter: (value: unknown) => money(Number(value) * 100, currency) }}
+    style={sized(points, dayPath)}
+  />
+</RevenueChart>

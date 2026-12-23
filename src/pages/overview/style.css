@@ -1,0 +1,31 @@
+/* Rules go in the templates layer, so an app's overrides layer restyles
+   them without editing the package. Only @elements/ui tokens are used. */
+@layer templates {
+  /* The six numbers at the top: three in a row, two in a narrower page and
+     one in a phone's width, so no row has an empty place. */
+  .metrics-store-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(max(13rem, 30%), 1fr));
+    gap: var(--space-4);
+  }
+
+  /* Two charts or two tables side by side, one above the other in a narrow page. */
+  .metrics-store-panels {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+    gap: var(--space-6);
+    align-items: start;
+  }
+
+  /* A panel never grows wider than its column, so a wide table scrolls inside it. */
+  .metrics-store-panels > * {
+    min-width: 0;
+  }
+
+  /* The SKU under a variant's name in a table. */
+  .metrics-store-sku {
+    display: block;
+    font-size: var(--text-sm);
+    color: var(--ink-soft);
+  }
+}
