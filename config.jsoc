@@ -1,5 +1,6 @@
 {
   name: "@elements/metrics-store",
+  description: "Store metrics on one page: revenue, orders, average order value, cart conversion, returning customers, top products, sell-through and low stock.",
   version: "0.1.0",
 
   package: {
