@@ -66,7 +66,12 @@ Options, from the app's `config.jsoc`:
 | `productPath` | `string` | `""` | The start of the link to a product's editor, such as `"/products/"`. The product's id is added to its end. Empty, a product's name is plain text. |
 | `orderDayPath` | `string` | `""` | The start of the link to one day's orders, such as `"/orders?day="`. The day is added to its end. Empty, a click on a day does nothing. |
 
-Hooks. Each may be async, and the package waits for it:
+Hooks. Each may be async, and the package waits for it. The package calls
+each hook in one function, and that function is an `Async` function behind a
+`@redirect` build tag: `authorize` runs `authorizeAsync`, and `orderRows`,
+`lineRows`, `cartRows` and `stockRows` run `orderRowsAsync`, `lineRowsAsync`,
+`cartRowsAsync` and `stockRowsAsync`. The build awaits every call, up to the
+route.
 
 | Hook | Type | What it does |
 |---|---|---|

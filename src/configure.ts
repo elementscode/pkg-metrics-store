@@ -94,31 +94,22 @@ export function metricsStoreOptions(): Required<MetricsStoreOptions> {
 }
 
 /**
- * Returns the value of a hook that may be async. A hook the app passes can
- * query the database, and the build then makes it async. The build awaits
- * this call, so the functions that call hooks are written like the rest of
- * the package, without `await`.
- *
- * @redirect to=settleAsync
- */
-export function settle<T>(value: T | Promise<T>): T {
-  return value as T;
-}
-
-export async function settleAsync<T>(value: T | Promise<T>): Promise<T> {
-  return await value;
-}
-
-/**
  * Throws a ForbiddenError unless the app's `authorize` hook returns true
  * for the action. The package decides: a hook that returns false or
  * nothing refuses, and so does no hook. The hook's answer is waited for,
  * so a hook that reads the user's roles from the database refuses before
- * anything is loaded. An error the hook throws is passed on unchanged.
+ * anything is loaded. An error the hook throws is passed on unchanged. The
+ * build sends each call to authorizeAsync and awaits it.
  *
  * @server
+ * @redirect to=authorizeAsync
  */
 export function authorize(action: MetricsStoreAction): void {
+  throw new Error("@elements/metrics-store: authorize() is called through authorizeAsync().");
+}
+
+/** @server */
+export async function authorizeAsync(action: MetricsStoreAction): Promise<void> {
   if (!hooks.authorize) {
     throw new ForbiddenError(
       "@elements/metrics-store: pass an authorize function to metricsStore.configure() " +
@@ -126,61 +117,89 @@ export function authorize(action: MetricsStoreAction): void {
     );
   }
 
-  if (settle(hooks.authorize(action)) !== true) {
+  if ((await hooks.authorize(action)) !== true) {
     throw new ForbiddenError();
   }
 }
 
 /**
- * The paid orders of a run of days, from the app's `orders` hook.
+ * The paid orders of a run of days, from the app's `orders` hook. The build
+ * sends each call to orderRowsAsync and awaits it.
  *
  * @server
+ * @redirect to=orderRowsAsync
  */
 export function orderRows(fromDay: Day, toDay: Day): OrderFact[] {
+  throw new Error("@elements/metrics-store: orderRows() is called through orderRowsAsync().");
+}
+
+/** @server */
+export async function orderRowsAsync(fromDay: Day, toDay: Day): Promise<OrderFact[]> {
   if (!hooks.orders) {
     throw new Error(
       "@elements/metrics-store: pass an orders function to metricsStore.configure().",
     );
   }
 
-  return settle(hooks.orders(fromDay, toDay));
+  return await hooks.orders(fromDay, toDay);
 }
 
 /**
- * The lines of the paid orders of a run of days, from the app's `lines` hook.
+ * The lines of the paid orders of a run of days, from the app's `lines`
+ * hook. The build sends each call to lineRowsAsync and awaits it.
  *
  * @server
+ * @redirect to=lineRowsAsync
  */
 export function lineRows(fromDay: Day, toDay: Day): LineFact[] {
+  throw new Error("@elements/metrics-store: lineRows() is called through lineRowsAsync().");
+}
+
+/** @server */
+export async function lineRowsAsync(fromDay: Day, toDay: Day): Promise<LineFact[]> {
   if (!hooks.lines) {
     throw new Error("@elements/metrics-store: pass a lines function to metricsStore.configure().");
   }
 
-  return settle(hooks.lines(fromDay, toDay));
+  return await hooks.lines(fromDay, toDay);
 }
 
 /**
- * The carts started on each day of a run of days, from the app's `carts` hook.
+ * The carts started on each day of a run of days, from the app's `carts`
+ * hook. The build sends each call to cartRowsAsync and awaits it.
  *
  * @server
+ * @redirect to=cartRowsAsync
  */
 export function cartRows(fromDay: Day, toDay: Day): CartFact[] {
+  throw new Error("@elements/metrics-store: cartRows() is called through cartRowsAsync().");
+}
+
+/** @server */
+export async function cartRowsAsync(fromDay: Day, toDay: Day): Promise<CartFact[]> {
   if (!hooks.carts) {
     throw new Error("@elements/metrics-store: pass a carts function to metricsStore.configure().");
   }
 
-  return settle(hooks.carts(fromDay, toDay));
+  return await hooks.carts(fromDay, toDay);
 }
 
 /**
- * The stock of every variant now, from the app's `stock` hook.
+ * The stock of every variant now, from the app's `stock` hook. The build
+ * sends each call to stockRowsAsync and awaits it.
  *
  * @server
+ * @redirect to=stockRowsAsync
  */
 export function stockRows(): StockFact[] {
+  throw new Error("@elements/metrics-store: stockRows() is called through stockRowsAsync().");
+}
+
+/** @server */
+export async function stockRowsAsync(): Promise<StockFact[]> {
   if (!hooks.stock) {
     throw new Error("@elements/metrics-store: pass a stock function to metricsStore.configure().");
   }
 
-  return settle(hooks.stock());
+  return await hooks.stock();
 }
