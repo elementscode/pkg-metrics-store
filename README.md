@@ -3,9 +3,11 @@
 Store metrics for an app that sells products: revenue, orders, average order
 value, units sold, cart conversion, returning customers, top products,
 sell-through and low stock, with one page that shows them and three chart
-templates. The package has no table. The app passes four hooks that return rows, and the package computes every
-number from those rows. Money is an integer number of cents, and a day is
-written `"2026-12-22"`.
+templates. The app passes four hooks that return rows, and the package
+computes every number from those rows. Money is an integer number of cents,
+and a day is written `"2026-12-22"`.
+
+Its page: https://elements.dev/packages/@elements/metrics-store
 
 ## Integration
 
