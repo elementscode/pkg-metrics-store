@@ -37,7 +37,9 @@ metricsStore.configure({}, {
 ```
 
 The page refuses every request without `authorize`, and throws an `Error`
-that names the hook without one of the four row hooks.
+that names the hook without one of the four row hooks. With the four empty
+lists every number is zero or unknown. The package stores nothing: it calls
+the hooks on each page load and computes every number from their rows.
 
 ### Routes
 
@@ -133,42 +135,6 @@ The store scaffold shows this package in a full app:
 `apps/store/setup/packages.ts`, `apps/store/app/shared/wiring.ts` and
 `apps/store/app/pages/b/metrics/template.ehtml`.
 
-## Enums
-
-| Enum | Members |
-|---|---|
-| `MetricsStoreAction` | `Read` |
-| `MetricsRange` | `Days30 = 30`, `Days90 = 90`, `Months12 = 365`. The value is the `?range=` of the page. `Months12` is the month of the last day and the 11 months before it. |
-| `Bucket` | `Day = "day"`, `Month = "month"`: what one point of a chart adds up. |
-| `TopBy` | `Revenue = "revenue"`, `Units = "units"` |
-
-## Configuration
-
-`configure(opts?: MetricsStoreOptions, hooks?: MetricsStoreHooks): void`
-
-| Option | Type | Default | Meaning |
-|---|---|---|---|
-| `currency` | `string` | `"USD"` | The currency every amount is written in. |
-
-## Hooks
-
-The package waits for each hook, so a hook can be `async`. The page calls
-each hook once, and the rows can come in any order.
-
-| Hook | Type | Returns |
-|---|---|---|
-| `authorize` | `(action: MetricsStoreAction) => boolean \| Promise<boolean>` | `true` to allow the action. Any other value refuses with a `ForbiddenError`, and so does no hook. An error the hook throws, such as an `AuthError`, is thrown on unchanged. |
-| `orders` | `(fromDay: string, toDay: string) => OrderFact[] \| Promise<OrderFact[]>` | The paid orders whose paid day is in the days given: `{ id, day, customerKey, totalCents, subtotalCents, shippingCents, taxCents, refundedCents }`. The page asks from `"1970-01-01"` to the last day of its range, because a returning customer is known by an earlier order. |
-| `lines` | `(fromDay: string, toDay: string) => LineFact[] \| Promise<LineFact[]>` | The lines of those orders: `{ orderId, day, variantId, productId, productTitle, variantTitle, quantity, amountCents }`. The page asks for its range and the range before it. |
-| `carts` | `(fromDay: string, toDay: string) => CartFact[] \| Promise<CartFact[]>` | One row a day: `{ day, carts, ordered }`, the carts started that day and how many became an order. |
-| `stock` | `() => StockFact[] \| Promise<StockFact[]>` | Every variant now: `{ variantId, productId?, productTitle, variantTitle, sku, onHand, available, lowStockAt }`. A row with a `productId` links to the product in the sell-through and low stock tables. |
-
-## Permissions
-
-| `MetricsStoreAction` | Functions that pass it |
-|---|---|
-| `Read` | The overview page's `load`. |
-
 ## Exports
 
 Each function is exported from `@elements/metrics-store`, and each type and
@@ -197,9 +163,24 @@ enum also from `@elements/metrics-store/models`.
 | `<OrdersChart>` | `@elements/metrics-store/templates/orders-chart` | `points: OrdersPoint[]`, `dayLink?: (day: string) => string`, `label = "Orders"` |
 | `<TopProducts>` | `@elements/metrics-store/templates/top-products` | `products: ProductTotal[]`, `by: "revenue" \| "units" = "revenue"`, `productLink?: (id: string) => string`, `currency = "USD"`, `label = "Top products"` |
 
-A click on a point of a chart opens the address `dayLink` returns for the
+A `RevenuePoint` is `{ label, day, cents, href? }` and an `OrdersPoint` is
+`{ label, day, orders, href? }`: `label` is the text under the point. A
+click on a point of a chart opens the address `dayLink` returns for the
 point's day, or the point's own `href` when it has one. With a `productLink`
 a product's name in `<TopProducts>` is a link to the address it returns.
+
+## Hooks
+
+The package waits for each hook, so a hook can be `async`. The page calls
+each hook once, and the rows can come in any order.
+
+| Hook | Type | Returns |
+|---|---|---|
+| `authorize` | `(action: MetricsStoreAction) => boolean \| Promise<boolean>` | `true` to allow the action. Any other value refuses with a `ForbiddenError`, and so does no hook. An error the hook throws, such as an `AuthError`, is thrown on unchanged. |
+| `orders` | `(fromDay: string, toDay: string) => OrderFact[] \| Promise<OrderFact[]>` | The paid orders whose paid day is in the days given: `{ id, day, customerKey, totalCents, subtotalCents, shippingCents, taxCents, refundedCents }`. The page asks from `"1970-01-01"` to the last day of its range, because a returning customer is known by an earlier order. |
+| `lines` | `(fromDay: string, toDay: string) => LineFact[] \| Promise<LineFact[]>` | The lines of those orders: `{ orderId, day, variantId, productId, productTitle, variantTitle, quantity, amountCents }`. The page asks for its range and the range before it. |
+| `carts` | `(fromDay: string, toDay: string) => CartFact[] \| Promise<CartFact[]>` | One row a day: `{ day, carts, ordered }`, the carts started that day and how many became an order. |
+| `stock` | `() => StockFact[] \| Promise<StockFact[]>` | Every variant now: `{ variantId, productId?, productTitle, variantTitle, sku, onHand, available, lowStockAt }`. A row with a `productId` links to the product in the sell-through and low stock tables. |
 
 ## Pages
 
@@ -223,6 +204,29 @@ The page's `<h1>` is `data.title`, which `load` sets to `"Store metrics"`.
 Each of the six numbers is written with its change from the days before. A
 change that cannot be computed is written "Change unknown against the 30
 days before".
+
+## Configuration
+
+`configure(opts?: MetricsStoreOptions, hooks?: MetricsStoreHooks): void`
+
+| Option | Type | Default | Meaning |
+|---|---|---|---|
+| `currency` | `string` | `"USD"` | The currency every amount is written in. |
+
+## Permissions
+
+| `MetricsStoreAction` | Functions that pass it |
+|---|---|
+| `Read` | The overview page's `load`. |
+
+## Enums
+
+| Enum | Members |
+|---|---|
+| `MetricsStoreAction` | `Read` |
+| `MetricsRange` | `Days30 = 30`, `Days90 = 90`, `Months12 = 365`. The value is the `?range=` of the page. `Months12` is the month of the last day and the 11 months before it. |
+| `Bucket` | `Day = "day"`, `Month = "month"`: what one point of a chart adds up. |
+| `TopBy` | `Revenue = "revenue"`, `Units = "units"` |
 
 ## Tests
 
