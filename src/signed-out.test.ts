@@ -1,4 +1,4 @@
-import { ForbiddenError, Request, Response, equal, session, test } from "@elements/app";
+import { AuthError, Request, Response, equal, session, test } from "@elements/app";
 import { authorize, configure } from "./configure";
 import * as api from "./index";
 import { MetricsStoreAction } from "./models";
@@ -36,12 +36,12 @@ function allowEverything(): void {
   });
 }
 
-/* Whether the call throws a ForbiddenError. */
+/* Whether the call throws a AuthError. */
 async function refuses(call: () => unknown): Promise<boolean> {
   try {
     await call();
   } catch (error) {
-    return error instanceof ForbiddenError;
+    return error instanceof AuthError;
   }
 
   return false;
