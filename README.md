@@ -60,20 +60,22 @@ export default function route(req: Request, res: Response) {
 ```
 
 ```ehtml app/pages/metrics/store/template.ehtml
-import "#app/shared/styles/page.css";
+import "./style.css";
 import type { OverviewData } from "@elements/metrics-store/pages/overview";
 import { Overview } from "@elements/metrics-store/pages/overview/template";
 
 <html lang="en" (
   data: OverviewData,
 )>
-  <head>
-    <title>{data.title}</title>
-  </head>
+  <head><title>{data.title}</title></head>
   <body>
     <Overview {data} links={{ product: null, orderDay: null }} />
   </body>
 </html>
+```
+
+```css app/pages/metrics/store/style.css
+@import "#app/shared/styles/page.css";
 ```
 
 A link that is `null` is not drawn. An app with those pages passes
