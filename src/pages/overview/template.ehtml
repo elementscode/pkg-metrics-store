@@ -20,6 +20,7 @@ import {
   relativeChange,
   variantName,
 } from "../../format";
+import { ABOUT } from "../../metrics";
 import { Bucket } from "../../models";
 import { OrdersChart } from "../../templates/orders-chart";
 import { RevenueChart } from "../../templates/revenue-chart";
@@ -127,6 +128,7 @@ function lowStockNote(data: OverviewData): string {
     <div class="metrics-store-stats">
       <StatCard
         label="Revenue"
+        info={ABOUT.revenue}
         value={money(data.stats.revenue.value, data.currency)}
         change={relativeChange(data.stats.revenue, data.before)}
         tone={changeTone(data.stats.revenue)}
@@ -135,6 +137,7 @@ function lowStockNote(data: OverviewData): string {
 
       <StatCard
         label="Orders"
+        info={ABOUT.orders}
         value={count(data.stats.orders.value)}
         change={relativeChange(data.stats.orders, data.before)}
         tone={changeTone(data.stats.orders)}
@@ -143,6 +146,7 @@ function lowStockNote(data: OverviewData): string {
 
       <StatCard
         label="Average order value"
+        info={ABOUT.averageOrderValue}
         value={averageOrderValue(data)}
         change={relativeChange(data.stats.averageOrderValue, data.before)}
         tone={changeTone(data.stats.averageOrderValue)}
@@ -151,6 +155,7 @@ function lowStockNote(data: OverviewData): string {
 
       <StatCard
         label="Units sold"
+        info={ABOUT.unitsSold}
         value={count(data.stats.unitsSold.value)}
         change={relativeChange(data.stats.unitsSold, data.before)}
         tone={changeTone(data.stats.unitsSold)}
@@ -159,6 +164,7 @@ function lowStockNote(data: OverviewData): string {
 
       <StatCard
         label="Conversion"
+        info={ABOUT.conversion}
         value={conversion(data)}
         change={pointChange(data.stats.conversion, data.before)}
         tone={changeTone(data.stats.conversion)}
@@ -167,6 +173,7 @@ function lowStockNote(data: OverviewData): string {
 
       <StatCard
         label="Returning customers"
+        info={ABOUT.returningShare}
         value={returningShare(data)}
         change={pointChange(data.stats.returningShare, data.before)}
         tone={changeTone(data.stats.returningShare)}

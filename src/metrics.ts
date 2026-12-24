@@ -30,6 +30,23 @@ import {
  * thousand lines is three short loops.
  */
 
+/**
+ * What each headline number of the overview page is, in a sentence or two,
+ * as the functions below work it out. The page shows the sentence behind
+ * the info button of the number's card. A sentence changes with its
+ * function. "These days" are the days of the range the page shows.
+ */
+export const ABOUT = {
+  revenue:
+    "The totals of the orders paid in these days, with shipping and tax, less what was refunded on those orders.",
+  orders: "The number of orders paid in these days. An order that was never paid is not counted.",
+  averageOrderValue: "Revenue divided by the number of orders paid in these days.",
+  unitsSold: "The quantities on the lines of the orders paid in these days, added up.",
+  conversion: "Of the carts started in these days, the share that became an order.",
+  returningShare:
+    "Of the customers who ordered in these days, the share who had ordered before these days or ordered twice in them. A customer is an email address.",
+};
+
 const DAY_MS = 86400000;
 
 /** The day of a time as a UTC day, "2026-12-22". */
