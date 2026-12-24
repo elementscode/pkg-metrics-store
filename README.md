@@ -60,6 +60,7 @@ export default function route(req: Request, res: Response) {
 ```
 
 ```ehtml app/pages/metrics/store/template.ehtml
+import "#app/shared/styles/page.css";
 import type { OverviewData } from "@elements/metrics-store/pages/overview";
 import { Overview } from "@elements/metrics-store/pages/overview/template";
 
