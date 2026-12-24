@@ -1,6 +1,7 @@
 {
   name: "@elements/metrics-store",
   description: "Sales metrics for a store on one page: revenue, orders, average order value, conversion rate, repeat buyers, top products, sell-through and low stock.",
+  keywords: ["shop", "aov", "best sellers", "sales report", "dashboard", "analytics", "kpis"],
   version: "0.1.0",
 
   package: {
