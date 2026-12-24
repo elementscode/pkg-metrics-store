@@ -5,6 +5,7 @@ import {
   addDays,
   addMonths,
   averageOrderValueOf,
+  dayOf,
   daysIn,
   isDay,
   lowStockOf,
@@ -16,6 +17,13 @@ import {
   summaryOf,
 } from "./metrics";
 import { MetricsRange, StoreFacts } from "./models";
+
+test("the day of a time is the day on the server's clock", () => {
+  // Half past eleven at night on the server's clock is still that day,
+  // in whatever time zone the server runs.
+  equal(dayOf(new Date(2026, 11, 23, 23, 30)), "2026-12-23");
+  equal(dayOf(new Date(2026, 11, 24, 0, 30)), "2026-12-24");
+});
 
 /* Facts with no row, for a test that passes one list alone. */
 const NONE: StoreFacts = { orders: [], lines: [], carts: [], stock: [] };
@@ -162,6 +170,18 @@ test("units, carts and customers", () => {
 
     // Dan alone ordered twice.
     equal(summaryOf({ ...FACTS, orders: inRange }, RANGE).stats.returningShare.value, 1 / 3);
+  });
+
+  test("an order that carries its customer's first day counts an order before the rows", () => {
+    const rows = ORDERS.filter((each) => each.day >= PREVIOUS.fromDay).map((each) => {
+      return each.customerKey === "ann@example.com" ? { ...each, firstDay: "2026-05-20" } : each;
+    });
+
+    const summary = summaryOf({ ...FACTS, orders: rows }, RANGE);
+
+    // Ann's order of May is not a row. Her rows say she first ordered then.
+    equal(summary.stats.returningShare.value, 2 / 3);
+    equal(summary.stats.returningShare.previous, 0.5);
   });
 });
 

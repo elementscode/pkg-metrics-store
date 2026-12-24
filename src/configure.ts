@@ -26,8 +26,9 @@ export interface MetricsStoreHooks {
 
   /**
    * Returns the paid orders whose paid day is from fromDay to toDay, both
-   * counted. The page asks once, from FIRST_DAY to the last day of its
-   * range, because a returning customer is known by an earlier order.
+   * counted. The page asks once, for its range and the range before it.
+   * A customer who ordered before those days is known by the firstDay of
+   * their rows.
    */
   orders?: (fromDay: Day, toDay: Day) => OrderFact[] | Promise<OrderFact[]>;
 

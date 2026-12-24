@@ -4,7 +4,7 @@ import { CARTS, LINES, ORDERS, STOCK } from "./fixtures";
 import { Bucket, LineFact, MetricsRange, MetricsStoreAction, OrderFact } from "./models";
 import load from "./pages/overview";
 import { Overview } from "./pages/overview/template";
-import { FIRST_DAY, storeSummary, today } from "./services";
+import { storeSummary, today } from "./services";
 import { OrdersChart } from "./templates/orders-chart";
 import { RevenueChart } from "./templates/revenue-chart";
 import { TopProducts } from "./templates/top-products";
@@ -225,14 +225,14 @@ test("metrics-store", () => {
     equal((await thrown(() => storeSummary()))?.message.includes("pass a stock function"), true);
   });
 
-  test("each hook is called once, the orders from the first day and the rest from the range before", () => {
+  test("each hook is called once, for the range and the range before", () => {
     const calls: string[] = [];
 
     configure({}, fixtureHooks(calls));
     load(request(JUNE), RES);
 
     equal(calls, [
-      `orders ${FIRST_DAY} 2026-06-20`,
+      "orders 2026-04-22 2026-06-20",
       "lines 2026-04-22 2026-06-20",
       "carts 2026-04-22 2026-06-20",
       "stock",

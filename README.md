@@ -5,7 +5,7 @@ value, units sold, cart conversion, returning customers, top products,
 sell-through and low stock, with one page that shows them and three chart
 templates. The package has no table and imports no other catalog package. The
 app passes four hooks that return rows, and the package computes every number
-from those rows. Money is an integer number of cents, and a day is a UTC day
+from those rows. Money is an integer number of cents, and a day is a calendar day
 written `"2026-12-22"`.
 
 ## Integration
@@ -143,7 +143,7 @@ enum also from `@elements/metrics-store/models`.
 | Function | Returns |
 |---|---|
 | `storeSummary(range?: MetricsRange, end?: Day)` | `StoreSummary` for a range that ends on a day, 30 days ending today when left out. It has the `@server` build tag and calls each row hook once. |
-| `today()` | Today as a UTC day. |
+| `today()` | Today on the app server's clock, as its local day. |
 | `authorize(action)` | Throws a `ForbiddenError` unless the `authorize` hook returns `true`. |
 
 | Field of `StoreSummary` | Value |
@@ -177,7 +177,7 @@ each hook once, and the rows can come in any order.
 | Hook | Type | Returns |
 |---|---|---|
 | `authorize` | `(action: MetricsStoreAction) => boolean \| Promise<boolean>` | `true` to allow the action. Any other value refuses with a `ForbiddenError`, and so does no hook. An error the hook throws, such as an `AuthError`, is thrown on unchanged. |
-| `orders` | `(fromDay: string, toDay: string) => OrderFact[] \| Promise<OrderFact[]>` | The paid orders whose paid day is in the days given: `{ id, day, customerKey, totalCents, subtotalCents, shippingCents, taxCents, refundedCents }`. The page asks from `"1970-01-01"` to the last day of its range, because a returning customer is known by an earlier order. |
+| `orders` | `(fromDay: string, toDay: string) => OrderFact[] \| Promise<OrderFact[]>` | The paid orders whose paid day is in the days given: `{ id, day, customerKey, totalCents, subtotalCents, shippingCents, taxCents, refundedCents }`. The page asks for its range and the range before it. A row may carry `firstDay`, the day of the customer's first paid order, which can be before those days. A customer is returning in a range when that day is before it. Left out, the customer's first order is the earliest of the rows returned. |
 | `lines` | `(fromDay: string, toDay: string) => LineFact[] \| Promise<LineFact[]>` | The lines of those orders: `{ orderId, day, variantId, productId, productTitle, variantTitle, quantity, amountCents }`. The page asks for its range and the range before it. |
 | `carts` | `(fromDay: string, toDay: string) => CartFact[] \| Promise<CartFact[]>` | One row a day: `{ day, carts, ordered }`, the carts started that day and how many became an order. |
 | `stock` | `() => StockFact[] \| Promise<StockFact[]>` | Every variant now: `{ variantId, productId?, productTitle, variantTitle, sku, onHand, available, lowStockAt }`. A row with a `productId` links to the product in the sell-through and low stock tables. |

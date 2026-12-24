@@ -4,10 +4,10 @@ export enum MetricsStoreAction {
   Read,
 }
 
-/** A calendar day in UTC, written "2026-12-22". */
+/** A calendar day, written "2026-12-22". */
 export type Day = string;
 
-/** A calendar month in UTC, written "2026-12". */
+/** A calendar month, written "2026-12". */
 export type Month = string;
 
 /**
@@ -22,6 +22,14 @@ export interface OrderFact {
 
   /** What identifies the customer across orders: the email of the order. */
   customerKey: string;
+
+  /**
+   * The day of the customer's first paid order, which can be before the
+   * days the hook was asked for. A customer is returning in a range when
+   * this day is before it. Left out, the customer's first order is the
+   * earliest of the rows returned.
+   */
+  firstDay?: Day;
 
   /** What the customer paid: subtotal, shipping and tax together. */
   totalCents: number;

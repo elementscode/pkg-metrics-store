@@ -5,18 +5,12 @@ import { Day, DayRange, MetricsRange, StoreFacts, StoreSummary } from "./models"
 /**
  * Each function here asks the app's hooks for rows and returns one result.
  * The math and each number's exact definition are in metrics.ts. Nothing
- * is written. A day is a UTC day, "2026-12-22". A day left out is today.
+ * is written. A day is a calendar day, "2026-12-22". A day left out is today.
  */
 
 /**
- * The day the orders are asked for from. A customer is returning when they
- * have an earlier order, so the orders hook is asked for every paid order
- * up to the last day of the range.
- */
-export const FIRST_DAY: Day = "1970-01-01";
-
-/**
- * Today as a UTC day.
+ * Today on the app server's clock: the local day of the time zone its
+ * process runs in, which is the day the app's other pages print.
  *
  * @server
  */
@@ -26,8 +20,8 @@ export function today(): Day {
 
 /**
  * The rows a range's numbers are worked out from. Each hook is called once:
- * the orders from FIRST_DAY, the lines and the carts from the first day of
- * the range before, and the stock as it is now.
+ * the orders, the lines and the carts from the first day of the range
+ * before to the last day of the range, and the stock as it is now.
  *
  * @server
  */
@@ -35,7 +29,7 @@ export function storeFacts(range: DayRange): StoreFacts {
   const fromDay = previousRangeOf(range).fromDay;
 
   return {
-    orders: orderRows(FIRST_DAY, range.toDay),
+    orders: orderRows(fromDay, range.toDay),
     lines: lineRows(fromDay, range.toDay),
     carts: cartRows(fromDay, range.toDay),
     stock: stockRows(),

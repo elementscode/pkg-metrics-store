@@ -50,8 +50,22 @@ export const ABOUT = {
 
 const DAY_MS = 86400000;
 
-/** The day of a time as a UTC day, "2026-12-22". */
+/* Two digits of a month or a day of the month: "03" for 3. */
+function two(value: number): string {
+  return String(value).padStart(2, "0");
+}
+
+/**
+ * The calendar day of a time on the app server's clock, "2026-12-22". The
+ * day is the server's local day, in the time zone its process runs in, so
+ * it is the day a page of the app prints for the same moment.
+ */
 export function dayOf(time: Date): Day {
+  return `${time.getFullYear()}-${two(time.getMonth() + 1)}-${two(time.getDate())}`;
+}
+
+/* A day from a time that calendar arithmetic made at midnight UTC. */
+function utcDay(time: Date): Day {
   return time.toISOString().slice(0, 10);
 }
 
@@ -62,7 +76,7 @@ export function monthOf(day: Day): Month {
 
 /** A day a number of days after another. A negative count goes back. */
 export function addDays(day: Day, count: number): Day {
-  return dayOf(new Date(Date.parse(`${day}T00:00:00Z`) + count * DAY_MS));
+  return utcDay(new Date(Date.parse(`${day}T00:00:00Z`) + count * DAY_MS));
 }
 
 /** A month a number of months after another. A negative count goes back. */
@@ -88,7 +102,7 @@ export function isDay(text: string): boolean {
 
   const time = Date.parse(`${text}T00:00:00Z`);
 
-  return !Number.isNaN(time) && dayOf(new Date(time)) === text;
+  return !Number.isNaN(time) && utcDay(new Date(time)) === text;
 }
 
 /**
@@ -181,8 +195,9 @@ interface CustomerSeen {
  * range before into previousTotals.
  *
  * A customer of a range is returning when an order of theirs in it was not
- * their first: they have an order before the range, or two in it. Orders
- * before both ranges are read for that alone.
+ * their first: they have an order before the range, or two in it. An
+ * order before both ranges is not a row. It is known by the firstDay of
+ * the customer's rows.
  */
 function readOrders(
   orders: OrderFact[],
@@ -195,13 +210,15 @@ function readOrders(
   const customers = new Map<string, CustomerSeen>();
 
   for (const order of orders) {
+    const known = order.firstDay ?? order.day;
+    const firstDay = known < order.day ? known : order.day;
     let seen = customers.get(order.customerKey);
 
     if (seen === undefined) {
-      seen = { firstDay: order.day, current: 0, previous: 0 };
+      seen = { firstDay, current: 0, previous: 0 };
       customers.set(order.customerKey, seen);
-    } else if (order.day < seen.firstDay) {
-      seen.firstDay = order.day;
+    } else if (firstDay < seen.firstDay) {
+      seen.firstDay = firstDay;
     }
 
     if (inRange(order.day, range)) {
@@ -469,8 +486,8 @@ export function statsOf(totals: RangeTotals, previous: RangeTotals): StoreStats 
 /**
  * Every number of the overview page for a range, with each headline number
  * of the days just before it. The orders, the lines and the carts are each
- * read once. For the returning customers of both ranges to be right, the
- * orders go back before the range before.
+ * read once. For the returning customers of both ranges to be right, each
+ * order carries the day of its customer's first order.
  */
 export function summaryOf(facts: StoreFacts, range: DayRange): StoreSummary {
   const previous = previousRangeOf(range);
