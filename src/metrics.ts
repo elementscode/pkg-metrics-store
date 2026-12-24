@@ -40,7 +40,8 @@ export const ABOUT = {
   revenue:
     "The totals of the orders paid in these days, with shipping and tax, less what was refunded on those orders.",
   orders: "The number of orders paid in these days. An order that was never paid is not counted.",
-  averageOrderValue: "Revenue divided by the number of orders paid in these days.",
+  averageOrderValue:
+    "The totals of the orders paid in these days, less refunds, divided by the number of those orders.",
   unitsSold: "The quantities on the lines of the orders paid in these days, added up.",
   conversion: "Of the carts started in these days, the share that became an order.",
   returningShare:
