@@ -258,7 +258,7 @@ test("metrics-store", () => {
 
     const data = load(request(JUNE), RES);
 
-    equal(data.title, "Store metrics");
+    equal(data.title, "Store Metrics");
     equal(data.range, MetricsRange.Days30);
     equal(data.days, { fromDay: "2026-05-22", toDay: "2026-06-20" });
     equal(data.before, "the 30 days before");
@@ -320,7 +320,7 @@ test("metrics-store", () => {
 
     const page = new Overview({ data: load(request(JUNE), RES), links: LINKS }).toHtml();
 
-    equal(page.includes(">Store metrics</h1>"), true);
+    equal(page.includes(">Store Metrics</h1>"), true);
     equal(page.includes("May 22, 2026 to Jun 20, 2026, against the 30 days before."), true);
     equal(page.includes("$255"), true);
     equal(page.includes("+410.0% from the 30 days before"), true);

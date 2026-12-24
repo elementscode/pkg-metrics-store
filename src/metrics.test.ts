@@ -13,6 +13,8 @@ import {
   netRevenueOf,
   previousRangeOf,
   rangeOf,
+  sellingBy,
+  uncompared,
   statOf,
   summaryOf,
 } from "./metrics";
@@ -60,6 +62,46 @@ test("ranges", () => {
   test("12 months start on the first day of the month eleven months back", () => {
     equal(rangeOf(MetricsRange.Months12, "2026-12-23"), { fromDay: "2026-01-01", toDay: "2026-12-23" });
     equal(rangeOf(MetricsRange.Months12, "2026-02-10"), { fromDay: "2025-03-01", toDay: "2026-02-10" });
+  });
+
+  test("a store that opened part way through a range was not selling by its start", () => {
+    const order = (day: string, firstDay?: string) => ({
+      id: day,
+      day,
+      customerKey: "a@example.test",
+      firstDay,
+      totalCents: 100,
+      subtotalCents: 100,
+      shippingCents: 0,
+      taxCents: 0,
+      refundedCents: 0,
+    });
+    const before = { fromDay: "2026-01-01", toDay: "2026-12-31" };
+
+    // The first order of every customer is in October: the store opened then.
+    equal(sellingBy([order("2026-11-02", "2026-10-20")] as never, before), false);
+
+    // A customer who first ordered the year before: the store was open.
+    equal(sellingBy([order("2026-11-02", "2025-06-01")] as never, before), true);
+
+    // An order in the first tenth of the range.
+    equal(sellingBy([order("2026-01-20", "2026-01-20")] as never, before), true);
+
+    // Rows that do not say when a customer first ordered.
+    equal(sellingBy([order("2026-11-02")] as never, before), true);
+    equal(sellingBy([], before), false);
+
+    const stat = { value: 5, previous: 1, change: 4 };
+    const stats = {
+      revenue: stat,
+      orders: stat,
+      averageOrderValue: stat,
+      unitsSold: stat,
+      conversion: stat,
+      returningShare: stat,
+    };
+
+    equal(uncompared(stats).revenue, { value: 5, previous: null, change: null });
   });
 
   test("the range before has as many days and ends the day before", () => {

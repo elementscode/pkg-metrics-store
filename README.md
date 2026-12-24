@@ -200,7 +200,7 @@ days) and `?end=2026-11-30`, the last day of the range (today when left
 out). 30 and 90 days are drawn by day, and 12 months by month. A click on a
 month opens the page on the 30 days that end on that month's last day.
 
-The page's `<h1>` is `data.title`, which `load` sets to `"Store metrics"`.
+The page's `<h1>` is `data.title`, which `load` sets to `"Store Metrics"`.
 Each of the six numbers is written with its change from the days before. A
 change that cannot be computed is written "Change unknown against the 30
 days before".

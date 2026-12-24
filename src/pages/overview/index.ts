@@ -1,7 +1,7 @@
 import { Request, Response } from "@elements/app";
 import { authorize, metricsStoreOptions } from "../../configure";
 import { monthName, shortDay } from "../../format";
-import { daysIn, isDay, rangeOf, summaryOf } from "../../metrics";
+import { daysIn, isDay, rangeOf, sellingBy, summaryOf, uncompared } from "../../metrics";
 import {
   Bucket,
   Day,
@@ -179,12 +179,17 @@ export default function load(req: Request, res: Response): OverviewData {
   const asked = req.query?.end;
   const end = typeof asked === "string" && isDay(asked) ? asked : null;
   const days = rangeOf(range, end ?? today());
-  const summary = summaryOf(storeFacts(days), days);
+  const facts = storeFacts(days);
+  const summary = summaryOf(facts, days);
+
+  // A store that opened part way through the range before has no number
+  // to compare with, so its cards give no percentage.
+  const stats = sellingBy(facts.orders, summary.previous) ? summary.stats : uncompared(summary.stats);
   const bucket = range === MetricsRange.Months12 ? Bucket.Month : Bucket.Day;
   const points = pointsOf(summary, bucket);
 
   return {
-    title: "Store metrics",
+    title: "Store Metrics",
     currency: options.currency,
     range,
     choices: choicesOf(range, end),
@@ -192,7 +197,7 @@ export default function load(req: Request, res: Response): OverviewData {
     previous: summary.previous,
     before: `the ${daysIn(days)} days before`,
     bucket,
-    stats: summary.stats,
+    stats,
     totals: summary.totals,
     revenue: points.revenue,
     orders: points.orders,

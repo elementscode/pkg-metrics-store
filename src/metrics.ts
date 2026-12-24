@@ -127,6 +127,33 @@ export function previousRangeOf(range: DayRange): DayRange {
   };
 }
 
+/**
+ * Whether the store was selling by the start of a range: an order, or the
+ * first order of one of its customers, is no later than a tenth of the way
+ * into the range. A range the store opened part way through is not one to
+ * compare a later range with. Rows with no `firstDay` do not say when the
+ * store opened, so with any such row the answer is yes.
+ */
+export function sellingBy(orders: OrderFact[], range: DayRange): boolean {
+  const latest = addDays(range.fromDay, Math.floor(daysIn(range) / 10));
+
+  return orders.some((order) => order.firstDay === undefined || order.firstDay <= latest || order.day <= latest);
+}
+
+/** The stats with nothing to compare them with: each keeps its value and has no earlier number and no change. */
+export function uncompared(stats: StoreStats): StoreStats {
+  const alone = (stat: Stat): Stat => ({ value: stat.value, previous: null, change: null });
+
+  return {
+    revenue: alone(stats.revenue),
+    orders: alone(stats.orders),
+    averageOrderValue: alone(stats.averageOrderValue),
+    unitsSold: alone(stats.unitsSold),
+    conversion: alone(stats.conversion),
+    returningShare: alone(stats.returningShare),
+  };
+}
+
 /* Days are written so that the order of the text is the order of the days. */
 function inRange(day: Day, range: DayRange): boolean {
   return day >= range.fromDay && day <= range.toDay;
