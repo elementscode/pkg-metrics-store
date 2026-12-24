@@ -1,5 +1,5 @@
-import { ForbiddenError, Request, Response, test, equal } from "@elements/app";
-import { configure, MetricsStoreHooks } from "./configure";
+import { ForbiddenError, Request, Response, session, test, equal } from "@elements/app";
+import { configure as setHooks, MetricsStoreHooks, MetricsStoreOptions } from "./configure";
 import { CARTS, LINES, ORDERS, STOCK } from "./fixtures";
 import { Bucket, LineFact, MetricsRange, MetricsStoreAction, OrderFact } from "./models";
 import load from "./pages/overview";
@@ -10,6 +10,16 @@ import { RevenueChart } from "./templates/revenue-chart";
 import { TopProducts } from "./templates/top-products";
 
 const RES = {} as Response;
+
+/*
+ * Sets the package up as an app does and signs a user in, because the
+ * package refuses a request with no user before it asks a hook. A test
+ * starts with nobody signed in. signed-out.test.ts tests that refusal.
+ */
+function configure(opts?: MetricsStoreOptions, fns?: MetricsStoreHooks): void {
+  session.login("019b0000-0000-7000-8000-0000000000a1");
+  setHooks(opts, fns);
+}
 
 /* The overview page's links, as an app's wrapper template passes them. */
 const LINKS = {
