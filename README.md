@@ -131,9 +131,9 @@ A line of `@elements/store-orders` names its variant and no product, so this
 variant's product from `@elements/store-catalog`, and its `carts` and `stock`
 return the rows of `@elements/store-cart` and `@elements/store-inventory`.
 
-The store scaffold shows this package in a full app:
-`apps/store/setup/packages.ts`, `apps/store/app/shared/wiring.ts` and
-`apps/store/app/pages/b/metrics/template.ehtml`.
+`elements scaffold show store` describes the store scaffold, which uses this
+package in `setup/packages.ts`, `app/shared/wiring.ts` and
+`app/pages/b/metrics/template.ehtml`.
 
 ## Exports
 
