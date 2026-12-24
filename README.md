@@ -31,18 +31,21 @@ import * as auth from "@elements/auth";
 import * as metricsStore from "@elements/metrics-store";
 import { MetricsStoreAction } from "@elements/metrics-store/models";
 
+/** @server */
+export function authorizeMetricsStore(action: MetricsStoreAction): boolean {
+  switch (action) {
+    case MetricsStoreAction.Read:
+      auth.requireRoles(["owner"]);
+
+      return true;
+
+    default:
+      return false;
+  }
+}
+
 metricsStore.configure({}, {
-  authorize: (action) => {
-    switch (action) {
-      case MetricsStoreAction.Read:
-        auth.requireRoles(["owner"]);
-
-        return true;
-
-      default:
-        return false;
-    }
-  },
+  authorize: authorizeMetricsStore,
   orders: () => [],
   lines: () => [],
   carts: () => [],
@@ -174,7 +177,7 @@ hooks on each page load and stores nothing.
 
 | Hook | Type | Returns |
 |---|---|---|
-| `authorize` | `(action: MetricsStoreAction) => boolean` | Only `true` allows the action. Any other value, and no hook, throw `ForbiddenError`. An error the hook throws is thrown on unchanged. With nobody signed in the package throws `ForbiddenError` and does not call the hook. |
+| `authorize` | `(action: MetricsStoreAction) => boolean` | Only `true` allows the action. Any other value, and no hook, throw `ForbiddenError`. An error the hook throws is thrown on unchanged. With nobody signed in the package throws `AuthError`, which an app's guard sends to sign in, and does not call the hook. |
 | `orders` | `(fromDay: string, toDay: string) => OrderFact[]` | The paid orders whose paid day is in the days given: `{ id, day, customerKey, totalCents, subtotalCents, shippingCents, taxCents, refundedCents, firstDay? }`. `firstDay` is the day of the customer's first paid order. Left out, it is the earliest of the rows returned. |
 | `lines` | `(fromDay: string, toDay: string) => LineFact[]` | The lines of those orders: `{ orderId, day, variantId, productId, productTitle, variantTitle, quantity, amountCents }`. |
 | `carts` | `(fromDay: string, toDay: string) => CartFact[]` | One row a day: `{ day, carts, ordered }`, the carts started that day and how many became an order. |
