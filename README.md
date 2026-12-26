@@ -1,3 +1,5 @@
+![The store metrics page: revenue, orders, average order value, units sold, conversion and returning customers for 30 days, with charts of revenue and orders by day.](.github/metrics-store.png)
+
 # @elements/metrics-store
 
 Store metrics for an app that sells products: revenue, orders, average order
@@ -7,7 +9,13 @@ templates. The app passes four hooks that return rows, and the package
 computes every number from those rows. Money is an integer number of cents,
 and a day is written `"2026-12-22"`.
 
-Its page: https://elements.dev/packages/@elements/metrics-store
+Install [Elements](https://elements.dev), then add this package to your app:
+
+```bash Terminal
+elements install @elements/metrics-store
+```
+
+Or tell your agent to add `@elements/metrics-store` to your app.
 
 ## Integration
 
